@@ -5,6 +5,21 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 
 // ../../packages/api/src/mcp/tools.ts
 import { createHash } from "node:crypto";
+
+// ../../packages/db/src/automation-reply.ts
+var AUTOMATION_REPLY_LIMITS = {
+  maxButtons: 3,
+  maxButtonTitle: 20,
+  maxButtonText: 640,
+  maxMessage: 1000,
+  maxElements: 10,
+  maxElementTitle: 80,
+  maxElementSubtitle: 80,
+  maxButtonsPerElement: 3,
+  maxPostbackPayload: 200
+};
+
+// ../../packages/api/src/mcp/tools.ts
 import { z as z2 } from "zod";
 
 // ../../packages/api/src/public-api/platforms.ts
@@ -162,6 +177,146 @@ var MCP_TOOLS = [
     path: "/v1/webhooks/deliveries"
   },
   {
+    name: "list_contacts",
+    title: "Daftar Kontak",
+    description: "Daftar kontak CRM organisasi. Saring dengan kata kunci (nama/email/telepon), " + "satu tag persis, atau tahap pipeline.",
+    scope: "contacts:read",
+    method: "GET",
+    path: "/v1/contacts",
+    params: {
+      q: z2.string().optional().describe("Cari nama/email/telepon"),
+      tag: z2.string().optional().describe("Saring satu tag persis"),
+      stage: z2.string().optional().describe("Saring tahap pipeline (teks bebas, bawaan `new`)"),
+      page: z2.number().optional().describe("Halaman (default 1)"),
+      perPage: z2.number().optional().describe("Item per halaman (default 25, max 100)")
+    }
+  },
+  {
+    name: "get_contact",
+    title: "Detail Kontak",
+    description: "Detail satu kontak: identitas kanal, ringkasan percakapan, definisi field kustom, " + "dan ringkasan poin gamifikasinya.",
+    scope: "contacts:read",
+    method: "GET",
+    path: "/v1/contacts/{id}",
+    params: { id: z2.string().describe("ID kontak") }
+  },
+  {
+    name: "list_deals",
+    title: "Daftar Deal",
+    description: "Daftar deal pada pipeline penjualan, beserta stage dan kontaknya.",
+    scope: "deals:read",
+    method: "GET",
+    path: "/v1/deals",
+    params: {
+      stageId: z2.string().optional().describe("Saring satu stage pipeline"),
+      contactId: z2.string().optional().describe("Saring deal milik satu kontak")
+    }
+  },
+  {
+    name: "list_products",
+    title: "Daftar Produk",
+    description: "Katalog produk commerce organisasi (bawaan hanya yang aktif).",
+    scope: "products:read",
+    method: "GET",
+    path: "/v1/commerce/products",
+    params: {
+      q: z2.string().optional().describe("Cari nama produk"),
+      all: z2.boolean().optional().describe("true = sertakan produk nonaktif (bawaan hanya yang aktif)")
+    }
+  },
+  {
+    name: "list_appointments",
+    title: "Daftar Janji Temu",
+    description: "Daftar booking janji temu beserta nama layanan dan kontaknya. Saring dengan " + "rentang waktu (ISO 8601) dan/atau status.",
+    scope: "appointments:read",
+    method: "GET",
+    path: "/v1/appointments/bookings",
+    params: {
+      from: z2.string().optional().describe("Mulai rentang (ISO 8601)"),
+      to: z2.string().optional().describe("Akhir rentang (ISO 8601)"),
+      status: z2.enum(["booked", "cancelled", "completed", "no_show"]).optional().describe("Saring status booking"),
+      serviceId: z2.string().optional().describe("Saring satu layanan"),
+      contactId: z2.string().optional().describe("Saring booking satu kontak")
+    }
+  },
+  {
+    name: "list_flows",
+    title: "Daftar Flow",
+    description: "Daftar alur otomasi percakapan organisasi. Tiap flow mencakup pemicu, " + "status, dan apakah token webhooknya aktif (hash token tidak pernah dikirim).",
+    scope: "flows:read",
+    method: "GET",
+    path: "/v1/flows"
+  },
+  {
+    name: "get_flow",
+    title: "Detail Flow",
+    description: "Detail satu flow: ringkasan versi, versi yang sedang terbit, dan graph " + "versi itu sebagai objek JSON.",
+    scope: "flows:read",
+    method: "GET",
+    path: "/v1/flows/{id}",
+    params: { id: z2.string().describe("ID flow") }
+  },
+  {
+    name: "list_flow_runs",
+    title: "Riwayat Jalannya Flow",
+    description: "Maksimal 50 run terakhir dari sebuah flow, terurut dari yang terbaru. " + "Saring dengan contactId untuk melihat riwayat satu kontak.",
+    scope: "flows:read",
+    method: "GET",
+    path: "/v1/flows/{id}/runs",
+    params: {
+      id: z2.string().describe("ID flow"),
+      contactId: z2.string().optional().describe("Saring run satu kontak")
+    }
+  },
+  {
+    name: "list_sequences",
+    title: "Daftar Sequence",
+    description: "Daftar rangkaian pesan terjadwal beserta jumlah langkah dan jumlah " + "peserta aktifnya.",
+    scope: "sequences:read",
+    method: "GET",
+    path: "/v1/sequences"
+  },
+  {
+    name: "get_sequence",
+    title: "Detail Sequence",
+    description: "Detail satu sequence: langkah terurut dan ringkasan jumlah peserta " + "per status (active/completed/cancelled).",
+    scope: "sequences:read",
+    method: "GET",
+    path: "/v1/sequences/{id}",
+    params: { id: z2.string().describe("ID sequence") }
+  },
+  {
+    name: "list_sequence_enrollments",
+    title: "Peserta Sequence",
+    description: "Daftar kontak yang terdaftar dalam sebuah sequence, dengan paginasi " + "dan filter status.",
+    scope: "sequences:read",
+    method: "GET",
+    path: "/v1/sequences/{id}/enrollments",
+    params: {
+      id: z2.string().describe("ID sequence"),
+      status: z2.enum(["active", "completed", "cancelled"]).optional().describe("Saring status peserta"),
+      page: z2.number().optional().describe("Halaman (default 1)"),
+      perPage: z2.number().optional().describe("Item per halaman (default 25, max 100)")
+    }
+  },
+  {
+    name: "list_chat_links",
+    title: "Daftar Tautan Pemicu",
+    description: "Daftar tautan m.me/ig.me yang menjalankan flow, sequence, atau tag. " + "`arrivalCount` menghitung kedatangan referral, bukan klik.",
+    scope: "chatlinks:read",
+    method: "GET",
+    path: "/v1/chat-links"
+  },
+  {
+    name: "get_chat_link",
+    title: "Detail Tautan Pemicu",
+    description: "Detail satu tautan pemicu beserta URL resmi, akun kanal, dan jumlah " + "kedatangan/pemicuan.",
+    scope: "chatlinks:read",
+    method: "GET",
+    path: "/v1/chat-links/{id}",
+    params: { id: z2.string().describe("ID tautan") }
+  },
+  {
     name: "import_media",
     title: "Impor Media dari URL",
     description: "Mengunduh berkas dari URL publik ke media library organisasi, lalu mengembalikan " + "`media.id` yang bisa dipakai di `create_post`. Inilah cara memasukkan gambar atau " + "video yang dihasilkan alat lain (mis. video hasil generator) — server yang mengunduh, " + "jadi ukuran berkas tidak dibatasi oleh badan request. Batas: 100 MB, tipe gambar/video/" + "audio yang didukung, dan isi berkas diverifikasi lewat magic bytes (bukan sekadar " + "Content-Type yang diklaim). URL harus bisa diakses publik dan tidak boleh mengarah ke " + "jaringan internal.",
@@ -208,7 +363,8 @@ var MCP_TOOLS = [
       name: z2.string().min(1).max(200).describe("Nama tampilan berkas di media library"),
       altText: z2.string().max(1000).nullable().optional().describe("Teks alternatif"),
       durationSeconds: z2.number().int().positive().optional().describe("Durasi video dalam detik. Dipakai validasi batas durasi platform, jadi isi bila tahu."),
-      folderId: z2.string().nullable().optional().describe("ID folder media, bila ingin dirapikan")
+      folderId: z2.string().nullable().optional().describe("ID folder media, bila ingin dirapikan"),
+      thumbnailBase64: z2.string().optional().describe("Thumbnail video (frame JPEG, base64 TANPA prefix `data:`, maks 4 MB). Cara " + "membuatnya: capture frame video di browser/klien via canvas → JPEG → base64. " + "Dianjurkan untuk video: poster mengisi `thumbnailUrl`, dan publish video " + "Pinterest WAJIB punya cover — tanpa poster gagal `pinterest_no_cover`.")
     }
   },
   {
@@ -279,7 +435,9 @@ var MCP_TOOLS = [
   {
     name: "create_automation",
     title: "Buat Automation",
-    description: "Membuat aturan automation: satu atau beberapa pemicu kata pada DM atau komentar, dan " + "aksi balasan (teks tetap atau balasan AI). Butuh fitur plan `automation`.\n\n" + "Perhatikan: dua aturan dengan pemicu sama akan membalas DUA KALI, jadi periksa " + "`list_automation` lebih dulu sebelum menambah. Aturan dibuat aktif secara default; " + "kirim `isActive: false` untuk menyiapkannya tanpa menjalankannya.",
+    description: "Membuat aturan automation: satu atau beberapa pemicu kata pada DM atau komentar, dan " + "aksi balasan (teks tetap atau balasan AI). Butuh fitur plan `automation`.\n\n" + 'Balasan teks tetap boleh membawa tombol (`rich.kind: "button"`) atau kartu ' + 'bergambar (`rich.kind: "carousel"`) — hanya untuk DM, karena balasan komentar ' + `dikirim lewat endpoint yang hanya menerima teks.
+
+` + "Perhatikan: dua aturan dengan pemicu sama akan membalas DUA KALI, jadi periksa " + "`list_automation` lebih dulu sebelum menambah. Aturan dibuat aktif secara default; " + "kirim `isActive: false` untuk menyiapkannya tanpa menjalankannya.",
     scope: "automation:write",
     method: "POST",
     path: "/v1/automation",
@@ -295,7 +453,44 @@ var MCP_TOOLS = [
       action: z2.discriminatedUnion("type", [
         z2.object({
           type: z2.literal("reply"),
-          message: z2.string().min(1).max(1000).describe("Teks balasan tetap")
+          message: z2.string().max(AUTOMATION_REPLY_LIMITS.maxMessage).describe("Teks balasan tetap. Boleh memakai placeholder {{username}}, {{name}}, " + "dan {{keyword}}. Wajib diisi, kecuali bila memakai rich.kind " + '"carousel" yang isinya sudah ada di kartu.'),
+          rich: z2.discriminatedUnion("kind", [
+            z2.object({
+              kind: z2.literal("button"),
+              buttons: z2.array(z2.discriminatedUnion("type", [
+                z2.object({
+                  type: z2.literal("web_url"),
+                  title: z2.string().max(AUTOMATION_REPLY_LIMITS.maxButtonTitle),
+                  url: z2.string().describe("Wajib diawali https://")
+                }),
+                z2.object({
+                  type: z2.literal("postback"),
+                  title: z2.string().max(AUTOMATION_REPLY_LIMITS.maxButtonTitle),
+                  payload: z2.string().max(AUTOMATION_REPLY_LIMITS.maxPostbackPayload).describe("Nilai yang dikirim balik ke webhook Anda sebagai event " + "messaging_postbacks saat tombol ditekan. Bukan teks yang " + "dibaca pelanggan — pakai kunci yang bisa Anda cocokkan " + "sendiri, mis. harga-paket-b.")
+                })
+              ])).min(1).max(AUTOMATION_REPLY_LIMITS.maxButtons).describe(`Maksimal ${AUTOMATION_REPLY_LIMITS.maxButtons} tombol`)
+            }),
+            z2.object({
+              kind: z2.literal("carousel"),
+              elements: z2.array(z2.object({
+                title: z2.string().max(AUTOMATION_REPLY_LIMITS.maxElementTitle),
+                subtitle: z2.string().max(AUTOMATION_REPLY_LIMITS.maxElementSubtitle).optional(),
+                imageUrl: z2.string().optional().describe("URL gambar kartu; boleh URL eksternal, wajib https://"),
+                buttons: z2.array(z2.discriminatedUnion("type", [
+                  z2.object({
+                    type: z2.literal("web_url"),
+                    title: z2.string().max(AUTOMATION_REPLY_LIMITS.maxButtonTitle),
+                    url: z2.string()
+                  }),
+                  z2.object({
+                    type: z2.literal("postback"),
+                    title: z2.string().max(AUTOMATION_REPLY_LIMITS.maxButtonTitle),
+                    payload: z2.string().max(AUTOMATION_REPLY_LIMITS.maxPostbackPayload)
+                  })
+                ])).min(1).max(AUTOMATION_REPLY_LIMITS.maxButtonsPerElement).optional()
+              })).min(1).max(AUTOMATION_REPLY_LIMITS.maxElements).describe(`Maksimal ${AUTOMATION_REPLY_LIMITS.maxElements} kartu. Satu kartu = ` + 'bentuk "gambar + tombol" di Instagram.')
+            })
+          ]).optional().describe('Tombol atau kartu pada balasan. HANYA untuk source: "dm" — balasan ' + 'komentar hanya bisa teks, jadi source: "comment" + rich ditolak 400.')
         }),
         z2.object({
           type: z2.literal("ai_reply"),

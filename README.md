@@ -46,7 +46,7 @@ Saat boot, server memanggil `GET /v1/ping` sekali untuk memverifikasi token dan
 membaca scope-nya, lalu menulis ringkasan ke stderr:
 
 ```
-[mcp] Sahabat Kreator MCP server berjalan (22 tool, scope token: accounts:read, posts:read)
+[mcp] Sahabat Kreator MCP server berjalan (4 tool, scope token: accounts:read, posts:read)
 ```
 
 Kalau muncul `scope token: belum terverifikasi`, tokennya belum bisa dipastikan —
