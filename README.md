@@ -113,6 +113,7 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `list_automation` | `automation:read` |
 | `webhook_deliveries` | `webhooks:read` |
 | `list_contacts`, `get_contact` | `contacts:read` |
+| `list_contact_fields`, `list_contact_segments`, `list_contact_segment_members`, `list_contact_notes` | `contacts:read` |
 | `list_deals`, `get_deal` | `deals:read` |
 | `list_products` | `products:read` |
 | `list_appointments` | `appointments:read` |
@@ -130,7 +131,9 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `create_automation` | `automation:write` |
 
 `orders:read` terpisah dari `products:read` karena order memuat pembeli dan
-nominal; `automation:read` juga tidak membuka flow/sequence/tautan pemicu.
+nominal. Field/segmen/catatan kontak memakai `contacts:read` yang sama dengan
+daftar/detail kontak; `automation:read` juga tidak membuka flow/sequence/tautan
+pemicu.
 
 `ai_caption` dan `ai_hashtag` **mengonsumsi kredit AI** — tarifnya sama dengan
 pemakaian lewat UI.

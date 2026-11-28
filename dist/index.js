@@ -201,6 +201,44 @@ var MCP_TOOLS = [
     params: { id: z2.string().describe("ID kontak") }
   },
   {
+    name: "list_contact_fields",
+    title: "Definisi Field Kontak",
+    description: "Definisi field kustom organisasi (kunci, label, tipe, dan pilihan `select`). " + "Mengembalikan skemanya, bukan nilai per kontak.",
+    scope: "contacts:read",
+    method: "GET",
+    path: "/v1/contacts/fields"
+  },
+  {
+    name: "list_contact_segments",
+    title: "Daftar Segmen Kontak",
+    description: "Segmen tersimpan beserta definisinya (tag dan kondisi field). Anggota segmen " + "dihitung segar dari definisi, bukan daftar statis.",
+    scope: "contacts:read",
+    method: "GET",
+    path: "/v1/contacts/segments"
+  },
+  {
+    name: "list_contact_segment_members",
+    title: "Anggota Segmen Kontak",
+    description: "Kontak yang cocok dengan definisi segmen, dihitung saat tool dipanggil.",
+    scope: "contacts:read",
+    method: "GET",
+    path: "/v1/contacts/segments/{segmentId}/members",
+    params: {
+      segmentId: z2.string().describe("ID segmen"),
+      page: z2.number().optional().describe("Halaman (default 1)"),
+      perPage: z2.number().optional().describe("Item per halaman (default 25, max 100)")
+    }
+  },
+  {
+    name: "list_contact_notes",
+    title: "Catatan Kontak",
+    description: "Catatan internal tim untuk satu kontak, terbaru lebih dulu. Catatan ini tidak " + "pernah dikirim ke kontak.",
+    scope: "contacts:read",
+    method: "GET",
+    path: "/v1/contacts/{id}/notes",
+    params: { id: z2.string().describe("ID kontak") }
+  },
+  {
     name: "list_deals",
     title: "Daftar Deal",
     description: "Daftar deal pada pipeline penjualan, beserta stage dan kontaknya.",
