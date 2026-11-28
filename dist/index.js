@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// src/index.ts
+// apps/mcp/src/index.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
-// ../../packages/api/src/mcp/tools.ts
+// packages/api/src/mcp/tools.ts
 import { createHash } from "node:crypto";
 
-// ../../packages/db/src/automation-reply.ts
+// packages/db/src/automation-reply.ts
 var AUTOMATION_REPLY_LIMITS = {
   maxButtons: 3,
   maxButtonTitle: 20,
@@ -19,10 +19,10 @@ var AUTOMATION_REPLY_LIMITS = {
   maxPostbackPayload: 200
 };
 
-// ../../packages/api/src/mcp/tools.ts
+// packages/api/src/mcp/tools.ts
 import { z as z2 } from "zod";
 
-// ../../packages/api/src/public-api/platforms.ts
+// packages/api/src/public-api/platforms.ts
 import { z } from "zod";
 var PlatformEnum = z.enum([
   "instagram",
@@ -38,7 +38,7 @@ var PlatformEnum = z.enum([
   "google_business"
 ]);
 
-// ../../packages/api/src/mcp/tools.ts
+// packages/api/src/mcp/tools.ts
 var MCP_TOOLS = [
   {
     name: "ping",
@@ -317,6 +317,62 @@ var MCP_TOOLS = [
     params: { id: z2.string().describe("ID tautan") }
   },
   {
+    name: "get_deal",
+    title: "Detail Deal",
+    description: "Detail satu deal beserta stage, kontak, dan riwayat aktivitasnya " + "(termasuk perubahan stage).",
+    scope: "deals:read",
+    method: "GET",
+    path: "/v1/deals/{id}",
+    params: { id: z2.string().describe("ID deal") }
+  },
+  {
+    name: "list_point_ledger",
+    title: "Riwayat Poin Kontak",
+    description: "Riwayat perubahan poin satu kontak, terbaru lebih dulu. Tiap entri " + "memuat delta bertanda dan saldo sesudah perubahan itu berlaku.",
+    scope: "points:read",
+    method: "GET",
+    path: "/v1/points/contacts/{contactId}/ledger",
+    params: {
+      contactId: z2.string().describe("ID kontak"),
+      page: z2.number().optional().describe("Halaman (default 1)"),
+      perPage: z2.number().optional().describe("Item per halaman (default 25, max 100)")
+    }
+  },
+  {
+    name: "point_leaderboard",
+    title: "Papan Peringkat Poin",
+    description: "Peringkat kontak berdasarkan saldo (`all`) atau perolehan positif 30 hari " + "terakhir (`30d`). Pembelanjaan poin tidak menurunkan peringkat 30d.",
+    scope: "points:read",
+    method: "GET",
+    path: "/v1/points/leaderboard",
+    params: {
+      period: z2.enum(["all", "30d"]).optional().describe("Periode peringkat (default `all`)"),
+      page: z2.number().optional().describe("Halaman (default 1)"),
+      perPage: z2.number().optional().describe("Item per halaman (default 25, max 100)")
+    }
+  },
+  {
+    name: "list_orders",
+    title: "Daftar Order",
+    description: "Daftar order commerce terbaru beserta status efektifnya. Token checkout " + "mentah tidak pernah dikirim — hanya penanda `hasCheckoutToken`.",
+    scope: "orders:read",
+    method: "GET",
+    path: "/v1/commerce/orders",
+    params: {
+      status: z2.enum(["draft", "pending_payment", "paid", "cancelled", "expired", "refunded"]).optional().describe("Saring satu status order"),
+      contactId: z2.string().optional().describe("Saring order satu kontak")
+    }
+  },
+  {
+    name: "get_order",
+    title: "Detail Order",
+    description: "Satu order beserta rincian itemnya (snapshot judul & harga saat order " + "dibuat) dan URL pembayaran dari gateway tenant.",
+    scope: "orders:read",
+    method: "GET",
+    path: "/v1/commerce/orders/{id}",
+    params: { id: z2.string().describe("ID order") }
+  },
+  {
     name: "import_media",
     title: "Impor Media dari URL",
     description: "Mengunduh berkas dari URL publik ke media library organisasi, lalu mengembalikan " + "`media.id` yang bisa dipakai di `create_post`. Inilah cara memasukkan gambar atau " + "video yang dihasilkan alat lain (mis. video hasil generator) — server yang mengunduh, " + "jadi ukuran berkas tidak dibatasi oleh badan request. Batas: 100 MB, tipe gambar/video/" + "audio yang didukung, dan isi berkas diverifikasi lewat magic bytes (bukan sekadar " + "Content-Type yang diklaim). URL harus bisa diakses publik dan tidak boleh mengarah ke " + "jaringan internal.",
@@ -573,7 +629,7 @@ function idempotencyHeaders(tool, args) {
   return { [IDEMPOTENCY_HEADER]: key };
 }
 
-// src/index.ts
+// apps/mcp/src/index.ts
 import { z as z3 } from "zod";
 var SERVER_URL = process.env.SERVER_URL ?? "http://localhost:3000";
 var API_KEY = process.env.SAHABATKREATOR_API_KEY ?? process.argv[2];

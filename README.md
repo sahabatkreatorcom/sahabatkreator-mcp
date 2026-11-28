@@ -112,6 +112,15 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `render_manifest` | `renders:read` |
 | `list_automation` | `automation:read` |
 | `webhook_deliveries` | `webhooks:read` |
+| `list_contacts`, `get_contact` | `contacts:read` |
+| `list_deals`, `get_deal` | `deals:read` |
+| `list_products` | `products:read` |
+| `list_appointments` | `appointments:read` |
+| `list_point_ledger`, `point_leaderboard` | `points:read` |
+| `list_orders`, `get_order` | `orders:read` |
+| `list_flows`, `get_flow`, `list_flow_runs` | `flows:read` |
+| `list_sequences`, `get_sequence`, `list_sequence_enrollments` | `sequences:read` |
+| `list_chat_links`, `get_chat_link` | `chatlinks:read` |
 | `trends` | `ai:read` |
 | `ai_caption`, `ai_hashtag` | `ai:write` |
 | `import_media` | `media:write` |
@@ -119,6 +128,9 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `create_post`, `delete_post` | `posts:write` |
 | `publish_post`, `retry_post` | `posts:publish` |
 | `create_automation` | `automation:write` |
+
+`orders:read` terpisah dari `products:read` karena order memuat pembeli dan
+nominal; `automation:read` juga tidak membuka flow/sequence/tautan pemicu.
 
 `ai_caption` dan `ai_hashtag` **mengonsumsi kredit AI** — tarifnya sama dengan
 pemakaian lewat UI.
