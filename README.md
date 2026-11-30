@@ -111,7 +111,8 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `list_media` | `media:read` |
 | `render_manifest` | `renders:read` |
 | `list_automation` | `automation:read` |
-| `webhook_deliveries` | `webhooks:read` |
+| `webhook_deliveries`, `list_webhook_endpoints` | `webhooks:read` |
+| `list_conversations`, `list_conversation_messages` | `conversations:read` |
 | `list_contacts`, `get_contact` | `contacts:read` |
 | `list_contact_fields`, `list_contact_segments`, `list_contact_segment_members`, `list_contact_notes` | `contacts:read` |
 | `list_deals`, `get_deal` | `deals:read` |
@@ -129,11 +130,14 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `create_post`, `delete_post` | `posts:write` |
 | `publish_post`, `retry_post` | `posts:publish` |
 | `create_automation` | `automation:write` |
+| `send_conversation_message`, `assign_conversation` | `conversations:write` |
+| `create_webhook_endpoint`, `update_webhook_endpoint`, `delete_webhook_endpoint` | `webhooks:write` |
 
 `orders:read` terpisah dari `products:read` karena order memuat pembeli dan
 nominal. Field/segmen/catatan kontak memakai `contacts:read` yang sama dengan
 daftar/detail kontak; `automation:read` juga tidak membuka flow/sequence/tautan
-pemicu.
+pemicu. `conversations:read` tidak pernah membuka balasan, dan `webhooks:read`
+tidak pernah mengubah tujuan webhook.
 
 `ai_caption` dan `ai_hashtag` **mengonsumsi kredit AI** — tarifnya sama dengan
 pemakaian lewat UI.
@@ -145,7 +149,12 @@ tayang pembatalannya harus manual di platform tersebut. Karena itu scope-nya
 **dipisah** dari `posts:write`: key dengan `posts:write` bisa membuat draf dan
 menjadwalkan, tapi tidak bisa menayangkan. Tool ini juga ditandai
 `destructiveHint: true` supaya klien yang mendukung konfirmasi akan menanyakannya
-lebih dulu.
+lebih dulu. `send_conversation_message` juga demikian: pesan yang terkirim tidak
+bisa diedit atau ditarik. `assign_conversation` bisa dibatalkan, jadi tidak
+memakai anotasi destruktif.
+
+Secret endpoint webhook hanya dikirim saat membuat/mengganti dan tidak pernah
+dikembalikan server — simpan sendiri bila Anda perlu memverifikasi HMAC.
 
 ### Retry tidak menggandakan resource
 

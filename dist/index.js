@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// apps/mcp/src/index.ts
+// src/index.ts
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
-// packages/api/src/mcp/tools.ts
+// ../../packages/api/src/mcp/tools.ts
 import { createHash } from "node:crypto";
 
-// packages/db/src/automation-reply.ts
+// ../../packages/db/src/automation-reply.ts
 var AUTOMATION_REPLY_LIMITS = {
   maxButtons: 3,
   maxButtonTitle: 20,
@@ -19,10 +19,10 @@ var AUTOMATION_REPLY_LIMITS = {
   maxPostbackPayload: 200
 };
 
-// packages/api/src/mcp/tools.ts
+// ../../packages/api/src/mcp/tools.ts
 import { z as z2 } from "zod";
 
-// packages/api/src/public-api/platforms.ts
+// ../../packages/api/src/public-api/platforms.ts
 import { z } from "zod";
 var PlatformEnum = z.enum([
   "instagram",
@@ -38,7 +38,7 @@ var PlatformEnum = z.enum([
   "google_business"
 ]);
 
-// packages/api/src/mcp/tools.ts
+// ../../packages/api/src/mcp/tools.ts
 var MCP_TOOLS = [
   {
     name: "ping",
@@ -175,6 +175,119 @@ var MCP_TOOLS = [
     scope: "webhooks:read",
     method: "GET",
     path: "/v1/webhooks/deliveries"
+  },
+  {
+    name: "list_webhook_endpoints",
+    title: "Daftar Endpoint Webhook",
+    description: "Daftar endpoint webhook keluar organisasi (tanpa secret), beserta event yang " + "dilanggan dan status aktifnya.",
+    scope: "webhooks:read",
+    method: "GET",
+    path: "/v1/webhooks/endpoints"
+  },
+  {
+    name: "create_webhook_endpoint",
+    title: "Buat Endpoint Webhook",
+    description: "Daftarkan URL HTTPS untuk menerima event webhook. URL divalidasi terhadap SSRF " + "dan secret HMAC dipakai klien untuk memverifikasi tanda tangan. Simpan secret " + "sendiri — tidak bisa dibaca ulang dari server.",
+    scope: "webhooks:write",
+    method: "POST",
+    path: "/v1/webhooks/endpoints",
+    mode: "body",
+    idempotent: true,
+    openWorld: true,
+    params: {
+      name: z2.string().min(1).max(100).describe("Label endpoint, mis. 'Zapier odds'"),
+      url: z2.string().url().max(2048).describe("URL HTTPS tujuan"),
+      secret: z2.string().min(16).max(256).describe("Secret HMAC minimal 16 karakter"),
+      events: z2.array(z2.string().min(1)).min(1).max(20).describe("Event dari daftar /v1/webhooks/events")
+    }
+  },
+  {
+    name: "update_webhook_endpoint",
+    title: "Ubah Endpoint Webhook",
+    description: "Ubah nama, URL, secret, langganan event, atau status aktif endpoint. Kirim " + "`isActive: false` untuk menjeda tanpa menghapus. Endpoint yang dicabut tidak " + "bisa diaktifkan lagi.",
+    scope: "webhooks:write",
+    method: "PATCH",
+    path: "/v1/webhooks/endpoints/{id}",
+    idempotent: true,
+    destructive: false,
+    openWorld: true,
+    params: {
+      id: z2.string().describe("ID endpoint"),
+      name: z2.string().min(1).max(100).optional().describe("Label baru"),
+      url: z2.string().url().max(2048).optional().describe("URL tujuan baru"),
+      secret: z2.string().min(16).max(256).optional().describe("Rotasi secret HMAC"),
+      events: z2.array(z2.string().min(1)).min(1).max(20).optional().describe("Langganan event baru"),
+      isActive: z2.boolean().optional().describe("false untuk menjeda sementara")
+    }
+  },
+  {
+    name: "delete_webhook_endpoint",
+    title: "Cabut Endpoint Webhook",
+    description: "Hentikan pengiriman ke endpoint (soft delete). Konfigurasi tetap ada untuk " + "audit; endpoint baru harus dibuat bila ingin menerima kembali.",
+    scope: "webhooks:write",
+    method: "DELETE",
+    path: "/v1/webhooks/endpoints/{id}",
+    destructive: true,
+    openWorld: true,
+    params: { id: z2.string().describe("ID endpoint") }
+  },
+  {
+    name: "list_conversations",
+    title: "Daftar Percakapan Inbox",
+    description: "Daftar percakapan lintas kanal milik organisasi, terurut dari pesan terakhir. " + "`aiReplyGuard` mengikuti pengaman balasan AI organisasi.",
+    scope: "conversations:read",
+    method: "GET",
+    path: "/v1/conversations",
+    params: {
+      status: z2.enum(["open", "pending", "closed"]).optional().describe("Saring status percakapan"),
+      assignment: z2.enum(["mine", "unassigned"]).optional().describe("Saring penugasan: punya saya atau belum ditugaskan"),
+      q: z2.string().max(120).optional().describe("Cari nama/telepon kontak")
+    }
+  },
+  {
+    name: "list_conversation_messages",
+    title: "Riwayat Pesan Percakapan",
+    description: "Pesan satu percakapan kronologis menaik. Gunakan `before` (id pesan tertua " + "yang sudah tampil) dan `hasMore` untuk halaman berikutnya. Membuka thread " + "tanpa `before` menandai percakapan terbaca.",
+    scope: "conversations:read",
+    method: "GET",
+    path: "/v1/conversations/{id}/messages",
+    params: {
+      id: z2.string().describe("ID percakapan"),
+      limit: z2.number().int().min(1).max(200).optional().describe("Jumlah pesan (default 50)"),
+      before: z2.string().optional().describe("Id pesan tertua yang sudah tampil")
+    }
+  },
+  {
+    name: "send_conversation_message",
+    title: "Balas Percakapan",
+    description: "Antrekan balasan ke satu percakapan. Teks wajib bila tidak mengirim `mediaIds`; " + "tiap media menjadi satu pesan. Pesan yang sudah dikirim tidak bisa diedit atau " + "ditarik, jadi periksa target sebelum memanggil.",
+    scope: "conversations:write",
+    method: "POST",
+    path: "/v1/conversations/{id}/messages",
+    mode: "body",
+    idempotent: true,
+    destructive: true,
+    openWorld: true,
+    params: {
+      id: z2.string().describe("ID percakapan"),
+      contentText: z2.string().max(4096).optional().describe("Isi pesan teks"),
+      replyToMessageId: z2.string().optional().describe("Id pesan yang dibalas"),
+      mediaIds: z2.array(z2.string()).max(10).optional().describe("Id media dari library; kosongkan untuk pesan teks")
+    }
+  },
+  {
+    name: "assign_conversation",
+    title: "Tugaskan Percakapan",
+    description: "Tetapkan agen yang memegang percakapan, atau lepaskan penugasan dengan " + "`assigneeUserId: null`. Penerima harus anggota organisasi yang sama. " + "Aksi ini bisa dibatalkan, jadi tidak ditandai destruktif.",
+    scope: "conversations:write",
+    method: "PATCH",
+    path: "/v1/conversations/{id}/assignee",
+    idempotent: true,
+    destructive: false,
+    params: {
+      id: z2.string().describe("ID percakapan"),
+      assigneeUserId: z2.string().nullable().describe("ID user anggota organisasi, atau null untuk melepaskan penugasan")
+    }
   },
   {
     name: "list_contacts",
@@ -667,7 +780,7 @@ function idempotencyHeaders(tool, args) {
   return { [IDEMPOTENCY_HEADER]: key };
 }
 
-// apps/mcp/src/index.ts
+// src/index.ts
 import { z as z3 } from "zod";
 var SERVER_URL = process.env.SERVER_URL ?? "http://localhost:3000";
 var API_KEY = process.env.SAHABATKREATOR_API_KEY ?? process.argv[2];
