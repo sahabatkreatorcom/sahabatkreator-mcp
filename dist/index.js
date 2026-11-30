@@ -524,6 +524,132 @@ var MCP_TOOLS = [
     params: { id: z2.string().describe("ID order") }
   },
   {
+    name: "get_contact_timeline",
+    title: "Linimasa Kontak",
+    description: "Gabungan pesan dan catatan internal untuk satu kontak. Isinya bisa sensitif — " + "berikan `contacts:read` hanya pada key yang memang boleh melihat percakapan.",
+    scope: "contacts:read",
+    method: "GET",
+    path: "/v1/contacts/{id}/timeline",
+    params: { id: z2.string().describe("ID kontak") }
+  },
+  {
+    name: "list_deal_stages",
+    title: "Daftar Stage Deal",
+    description: "Stage pipeline beserta tipe (`open`/`won`/`lost`) dan urutannya.",
+    scope: "deals:read",
+    method: "GET",
+    path: "/v1/deals/stages"
+  },
+  {
+    name: "get_deal_board",
+    title: "Papan Deal",
+    description: "Deal dikelompokkan per stage. Gunakan `contactId` untuk satu kontak saja.",
+    scope: "deals:read",
+    method: "GET",
+    path: "/v1/deals/board",
+    params: { contactId: z2.string().optional().describe("Saring satu kontak") }
+  },
+  {
+    name: "list_appointment_services",
+    title: "Daftar Layanan Janji Temu",
+    description: "Layanan yang bisa dipakai saat membuat booking.",
+    scope: "appointments:read",
+    method: "GET",
+    path: "/v1/appointments/services"
+  },
+  {
+    name: "get_appointment_settings",
+    title: "Pengaturan Janji Temu",
+    description: "Zona waktu, jeda minimum, jam kerja, dan status sinkronisasi Google Calendar.",
+    scope: "appointments:read",
+    method: "GET",
+    path: "/v1/appointments/settings"
+  },
+  {
+    name: "find_appointment_slots",
+    title: "Cari Slot Janji Temu",
+    description: "Slot kosong untuk satu layanan dalam 1–30 hari ke depan.",
+    scope: "appointments:read",
+    method: "GET",
+    path: "/v1/appointments/slots",
+    params: {
+      serviceId: z2.string().describe("ID layanan"),
+      days: z2.number().int().min(1).max(30).optional().describe("Jumlah hari (default 7)")
+    }
+  },
+  {
+    name: "get_point_settings",
+    title: "Pengaturan Poin",
+    description: "Level poin, aturan poin order, dan poin deal yang dimenangkan.",
+    scope: "points:read",
+    method: "GET",
+    path: "/v1/points/settings"
+  },
+  {
+    name: "list_discount_codes",
+    title: "Daftar Kode Diskon",
+    description: "Kode diskon beserta jumlah pemakaian dan masa berlakunya.",
+    scope: "discounts:read",
+    method: "GET",
+    path: "/v1/commerce/discount-codes"
+  },
+  {
+    name: "list_broadcasts",
+    title: "Daftar Broadcast",
+    description: "Broadcast beserta status dan jadwalnya.",
+    scope: "broadcasts:read",
+    method: "GET",
+    path: "/v1/broadcasts"
+  },
+  {
+    name: "get_broadcast_meta",
+    title: "Pilihan Kanal & Segmen Broadcast",
+    description: "Kanal aktif dan segmen yang bisa dipakai saat membuat broadcast. Ambil ID dari sini, " + "jangan menebak.",
+    scope: "broadcasts:read",
+    method: "GET",
+    path: "/v1/broadcasts/meta"
+  },
+  {
+    name: "get_broadcast",
+    title: "Detail Broadcast",
+    description: "Satu broadcast beserta agregat hasil pengiriman per penerima.",
+    scope: "broadcasts:read",
+    method: "GET",
+    path: "/v1/broadcasts/{id}",
+    params: { id: z2.string().describe("ID broadcast") }
+  },
+  {
+    name: "list_broadcast_recipients",
+    title: "Daftar Penerima Broadcast",
+    description: "Penerima broadcast per status, bisa dibuka per halaman.",
+    scope: "broadcasts:read",
+    method: "GET",
+    path: "/v1/broadcasts/{id}/recipients",
+    params: {
+      id: z2.string().describe("ID broadcast"),
+      status: z2.string().optional().describe("Saring status penerima"),
+      page: z2.number().optional().describe("Halaman"),
+      perPage: z2.number().optional().describe("Item per halaman")
+    }
+  },
+  {
+    name: "get_conversion_settings",
+    title: "Pengaturan Konversi",
+    description: "Flag pelaporan konversi dan ID terkait. Token kredensial tidak pernah dikembalikan.",
+    scope: "conversions:read",
+    method: "GET",
+    path: "/v1/conversions/settings"
+  },
+  {
+    name: "list_conversion_log",
+    title: "Riwayat Konversi",
+    description: "Riwayat pelaporan konversi ke Meta CAPI / Google Ads (maks 100 terakhir).",
+    scope: "conversions:read",
+    method: "GET",
+    path: "/v1/conversions/log",
+    params: { limit: z2.number().int().min(1).max(100).optional().describe("Jumlah entri") }
+  },
+  {
     name: "import_media",
     title: "Impor Media dari URL",
     description: "Mengunduh berkas dari URL publik ke media library organisasi, lalu mengembalikan " + "`media.id` yang bisa dipakai di `create_post`. Inilah cara memasukkan gambar atau " + "video yang dihasilkan alat lain (mis. video hasil generator) — server yang mengunduh, " + "jadi ukuran berkas tidak dibatasi oleh badan request. Batas: 100 MB, tipe gambar/video/" + "audio yang didukung, dan isi berkas diverifikasi lewat magic bytes (bukan sekadar " + "Content-Type yang diklaim). URL harus bisa diakses publik dan tidak boleh mengarah ke " + "jaringan internal.",
@@ -707,6 +833,580 @@ var MCP_TOOLS = [
         })
       ]).describe("Aksi yang dijalankan saat pemicu cocok"),
       isActive: z2.boolean().optional().describe("Default true")
+    }
+  },
+  {
+    name: "create_contact",
+    title: "Buat Kontak",
+    description: "Buat kontak CRM beserta tag dan field kustom. ID yang sama tidak dibuat dua kali.",
+    scope: "contacts:write",
+    method: "POST",
+    path: "/v1/contacts",
+    mode: "body",
+    idempotent: true,
+    params: {
+      name: z2.string().min(1).describe("Nama kontak"),
+      email: z2.string().nullable().optional().describe("Email"),
+      phone: z2.string().nullable().optional().describe("Telepon"),
+      tags: z2.array(z2.string()).optional().describe("Tag kontak"),
+      pipelineStage: z2.string().optional().describe("Tahap pipeline (default `new`)"),
+      optInStatus: z2.enum(["unknown", "opted_in", "opted_out"]).optional().describe("Status opt-in"),
+      customFields: z2.record(z2.string(), z2.unknown()).optional().describe("Nilai field kustom")
+    }
+  },
+  {
+    name: "update_contact",
+    title: "Ubah Kontak",
+    description: "Patch kontak. Kirim `null` pada nilai `customFields` untuk menghapus kunci tersebut.",
+    scope: "contacts:write",
+    method: "PATCH",
+    path: "/v1/contacts/{id}",
+    idempotent: true,
+    destructive: false,
+    params: {
+      id: z2.string().describe("ID kontak"),
+      name: z2.string().min(1).optional().describe("Nama baru"),
+      email: z2.string().nullable().optional().describe("Email baru"),
+      phone: z2.string().nullable().optional().describe("Telepon baru"),
+      tags: z2.array(z2.string()).optional().describe("Tag pengganti"),
+      pipelineStage: z2.string().optional().describe("Tahap pipeline"),
+      optInStatus: z2.enum(["unknown", "opted_in", "opted_out"]).optional().describe("Status opt-in"),
+      customFields: z2.record(z2.string(), z2.unknown()).optional().describe("Field kustom")
+    }
+  },
+  {
+    name: "delete_contact",
+    title: "Hapus Kontak",
+    description: "Hapus kontak beserta percakapan, pesan, dan catatannya. Tidak bisa dibatalkan.",
+    scope: "contacts:write",
+    method: "DELETE",
+    path: "/v1/contacts/{id}",
+    destructive: true,
+    params: { id: z2.string().describe("ID kontak") }
+  },
+  {
+    name: "add_contact_note",
+    title: "Tambah Catatan Kontak",
+    description: "Catatan internal tim; tidak pernah dikirim ke kontak.",
+    scope: "contacts:write",
+    method: "POST",
+    path: "/v1/contacts/{id}/notes",
+    mode: "body",
+    idempotent: true,
+    params: {
+      id: z2.string().describe("ID kontak"),
+      body: z2.string().min(1).max(4000).describe("Isi catatan")
+    }
+  },
+  {
+    name: "create_contact_field",
+    title: "Buat Field Kontak",
+    description: "Definisi field kustom. `key` tidak bisa diubah setelah dibuat; tipe `select` butuh opsi.",
+    scope: "contacts:write",
+    method: "POST",
+    path: "/v1/contacts/fields",
+    mode: "body",
+    idempotent: true,
+    params: {
+      key: z2.string().regex(/^[a-z][a-z0-9_]{0,49}$/).describe("Kunci field"),
+      label: z2.string().min(1).max(100).describe("Label tampilan"),
+      type: z2.enum(["text", "number", "date", "select", "boolean"]).describe("Tipe field"),
+      options: z2.array(z2.string()).optional().describe("Opsi untuk tipe select"),
+      required: z2.boolean().optional().describe("Wajib diisi"),
+      sortOrder: z2.number().int().optional().describe("Urutan tampilan")
+    }
+  },
+  {
+    name: "create_contact_segment",
+    title: "Buat Segmen Kontak",
+    description: "Segmen dinamis dari definisi filter; definisi divalidasi server.",
+    scope: "contacts:write",
+    method: "POST",
+    path: "/v1/contacts/segments",
+    mode: "body",
+    idempotent: true,
+    params: {
+      name: z2.string().min(1).max(100).describe("Nama segmen"),
+      description: z2.string().nullable().optional().describe("Deskripsi"),
+      definition: z2.record(z2.string(), z2.unknown()).describe("Definisi filter segmen")
+    }
+  },
+  {
+    name: "import_contacts",
+    title: "Impor Kontak CSV",
+    description: "Maksimal 1000 baris. Header wajib memuat `name`. Strategi `merge` memperbarui yang sudah ada.",
+    scope: "contacts:write",
+    method: "POST",
+    path: "/v1/contacts/import",
+    mode: "body",
+    idempotent: true,
+    params: {
+      csv: z2.string().min(1).max(2000000).describe("Seluruh isi CSV"),
+      strategy: z2.enum(["merge", "skip"]).optional().describe("Default `merge`")
+    }
+  },
+  {
+    name: "promote_contacts",
+    title: "Promosikan Commenter",
+    description: "Buat kontak dari commenter sosial yang dipilih (maksimal 200).",
+    scope: "contacts:write",
+    method: "POST",
+    path: "/v1/contacts/promote",
+    mode: "body",
+    idempotent: true,
+    params: {
+      items: z2.array(z2.object({ socialAccountId: z2.string(), platformAuthorId: z2.string() })).min(1).max(200).describe("Pasangan akun dan ID author platform")
+    }
+  },
+  {
+    name: "create_deal",
+    title: "Buat Deal",
+    description: "Deal di stage `won` memberi poin dan melaporkan konversi ke platform iklan bila aktif.",
+    scope: "deals:write",
+    method: "POST",
+    path: "/v1/deals",
+    mode: "body",
+    idempotent: true,
+    openWorld: true,
+    params: {
+      contactId: z2.string().min(1).describe("ID kontak"),
+      title: z2.string().min(1).max(200).describe("Judul deal"),
+      amountMinor: z2.number().int().min(0).describe("Nominal dalam satuan terkecil"),
+      currency: z2.string().length(3).optional().describe("Mata uang (default IDR)"),
+      expectedCloseAt: z2.string().nullable().optional().describe("Perkiraan tutup (ISO 8601)"),
+      stageId: z2.string().nullable().optional().describe("Stage awal"),
+      note: z2.string().nullable().optional().describe("Catatan")
+    }
+  },
+  {
+    name: "update_deal",
+    title: "Ubah Deal",
+    description: "Patch deal. Hanya field yang berubah yang ditulis ke riwayat aktivitas.",
+    scope: "deals:write",
+    method: "PATCH",
+    path: "/v1/deals/{id}",
+    idempotent: true,
+    destructive: false,
+    params: {
+      id: z2.string().describe("ID deal"),
+      title: z2.string().min(1).optional().describe("Judul baru"),
+      amountMinor: z2.number().int().min(0).optional().describe("Nominal baru"),
+      stageId: z2.string().nullable().optional().describe("Stage baru"),
+      expectedCloseAt: z2.string().nullable().optional().describe("Perkiraan tutup"),
+      note: z2.string().nullable().optional().describe("Catatan")
+    }
+  },
+  {
+    name: "move_deal",
+    title: "Pindahkan Deal",
+    description: "Pindah stage. Transisi pertama ke `won` memberi poin dan melaporkan konversi ke iklan.",
+    scope: "deals:write",
+    method: "POST",
+    path: "/v1/deals/{id}/move",
+    mode: "body",
+    idempotent: true,
+    destructive: true,
+    openWorld: true,
+    params: {
+      id: z2.string().describe("ID deal"),
+      stageId: z2.string().min(1).describe("Stage tujuan")
+    }
+  },
+  {
+    name: "delete_deal",
+    title: "Hapus Deal",
+    description: "Hapus deal beserta riwayat aktivitasnya.",
+    scope: "deals:write",
+    method: "DELETE",
+    path: "/v1/deals/{id}",
+    params: { id: z2.string().describe("ID deal") }
+  },
+  {
+    name: "create_deal_stage",
+    title: "Buat Stage Deal",
+    description: "Stage baru ditaruh di urutan terakhir.",
+    scope: "deals:write",
+    method: "POST",
+    path: "/v1/deals/stages",
+    mode: "body",
+    idempotent: true,
+    params: {
+      name: z2.string().min(1).max(80).describe("Nama stage"),
+      type: z2.enum(["open", "won", "lost"]).optional().describe("Default `open`"),
+      color: z2.string().nullable().optional().describe("Warna hex #RRGGBB")
+    }
+  },
+  {
+    name: "reorder_deal_stages",
+    title: "Urutkan Stage Deal",
+    description: "Daftar harus berisi SEMUA stage organisasi tanpa duplikat.",
+    scope: "deals:write",
+    method: "PATCH",
+    path: "/v1/deals/stages/reorder",
+    idempotent: true,
+    destructive: false,
+    params: {
+      stageIds: z2.array(z2.string()).min(1).max(100).describe("Semua ID stage dalam urutan baru")
+    }
+  },
+  {
+    name: "update_deal_stage",
+    title: "Ubah Stage Deal",
+    description: "Mengubah tipe stage menuliskan ulang `closedAt` pada deal di dalamnya.",
+    scope: "deals:write",
+    method: "PATCH",
+    path: "/v1/deals/stages/{id}",
+    idempotent: true,
+    destructive: false,
+    params: {
+      id: z2.string().describe("ID stage"),
+      name: z2.string().min(1).optional().describe("Nama baru"),
+      color: z2.string().nullable().optional().describe("Warna baru")
+    }
+  },
+  {
+    name: "create_product",
+    title: "Buat Produk",
+    description: "Tambah produk ke katalog commerce.",
+    scope: "products:write",
+    method: "POST",
+    path: "/v1/commerce/products",
+    mode: "body",
+    idempotent: true,
+    params: {
+      name: z2.string().min(1).max(200).describe("Nama produk"),
+      price: z2.number().min(0).describe("Harga"),
+      description: z2.string().nullable().optional().describe("Deskripsi"),
+      currency: z2.string().length(3).optional().describe("Mata uang (default IDR)"),
+      imageUrl: z2.string().nullable().optional().describe("URL gambar"),
+      productUrl: z2.string().nullable().optional().describe("URL produk"),
+      isActive: z2.boolean().optional().describe("Aktif (default true)")
+    }
+  },
+  {
+    name: "update_product",
+    title: "Ubah Produk",
+    description: "Patch produk. Kirim setidaknya satu field.",
+    scope: "products:write",
+    method: "PATCH",
+    path: "/v1/commerce/products/{id}",
+    idempotent: true,
+    destructive: false,
+    params: {
+      id: z2.string().describe("ID produk"),
+      name: z2.string().min(1).optional().describe("Nama baru"),
+      price: z2.number().min(0).optional().describe("Harga baru"),
+      isActive: z2.boolean().optional().describe("Aktif / nonaktif"),
+      description: z2.string().nullable().optional().describe("Deskripsi")
+    }
+  },
+  {
+    name: "delete_product",
+    title: "Hapus Produk",
+    description: "Hapus permanen dari katalog; snapshot pada order lama tetap ada.",
+    scope: "products:write",
+    method: "DELETE",
+    path: "/v1/commerce/products/{id}",
+    params: { id: z2.string().describe("ID produk") }
+  },
+  {
+    name: "create_order",
+    title: "Buat Order",
+    description: "Order dibuat atomik dengan klaim diskon. `checkoutUrl` dikembalikan sekali saja.",
+    scope: "orders:write",
+    method: "POST",
+    path: "/v1/commerce/orders",
+    mode: "body",
+    idempotent: true,
+    openWorld: true,
+    params: {
+      items: z2.array(z2.object({ productId: z2.string(), qty: z2.number().int().min(1).max(999) })).min(1).max(50).describe("Item order"),
+      contactId: z2.string().nullable().optional().describe("ID kontak pembeli"),
+      channelAccountId: z2.string().nullable().optional().describe("ID kanal asal"),
+      discountCode: z2.string().nullable().optional().describe("Kode diskon"),
+      gateway: z2.enum(["midtrans", "xendit"]).nullable().optional().describe("Gateway")
+    }
+  },
+  {
+    name: "cancel_order",
+    title: "Batalkan Order",
+    description: "Klaim diskon dilepaskan. Order yang sudah terminal ditolak 409.",
+    scope: "orders:write",
+    method: "POST",
+    path: "/v1/commerce/orders/{id}/cancel",
+    idempotent: true,
+    destructive: true,
+    params: { id: z2.string().describe("ID order") }
+  },
+  {
+    name: "refresh_checkout_link",
+    title: "Perbarui Tautan Checkout",
+    description: "Tautan lama langsung mati. Hanya untuk order draft / menunggu pembayaran.",
+    scope: "orders:write",
+    method: "POST",
+    path: "/v1/commerce/orders/{id}/checkout-link",
+    idempotent: true,
+    openWorld: true,
+    params: { id: z2.string().describe("ID order") }
+  },
+  {
+    name: "create_discount_code",
+    title: "Buat Kode Diskon",
+    description: "Kode dinormalisasi kapital; diskon persen maksimal 100.",
+    scope: "discounts:write",
+    method: "POST",
+    path: "/v1/commerce/discount-codes",
+    mode: "body",
+    idempotent: true,
+    params: {
+      code: z2.string().min(3).max(32).describe("Kode diskon"),
+      kind: z2.enum(["percent", "fixed"]).describe("Jenis diskon"),
+      value: z2.number().int().min(1).describe("Nilai diskon"),
+      maxUses: z2.number().int().nullable().optional().describe("Batas pemakaian"),
+      expiresAt: z2.string().nullable().optional().describe("Kedaluwarsa (ISO 8601)"),
+      active: z2.boolean().optional().describe("Aktif (default true)")
+    }
+  },
+  {
+    name: "update_discount_code",
+    title: "Ubah Kode Diskon",
+    description: "`maxUses` tidak boleh diturunkan di bawah pemakaian saat ini.",
+    scope: "discounts:write",
+    method: "PATCH",
+    path: "/v1/commerce/discount-codes/{id}",
+    idempotent: true,
+    destructive: false,
+    params: {
+      id: z2.string().describe("ID kode diskon"),
+      value: z2.number().int().min(1).optional().describe("Nilai baru"),
+      maxUses: z2.number().int().nullable().optional().describe("Batas baru"),
+      active: z2.boolean().optional().describe("Aktif / nonaktif")
+    }
+  },
+  {
+    name: "delete_discount_code",
+    title: "Hapus Kode Diskon",
+    description: "Kode yang sudah dipakai tidak bisa dihapus (409).",
+    scope: "discounts:write",
+    method: "DELETE",
+    path: "/v1/commerce/discount-codes/{id}",
+    params: { id: z2.string().describe("ID kode diskon") }
+  },
+  {
+    name: "create_appointment_service",
+    title: "Buat Layanan Janji Temu",
+    description: "Layanan baru dengan durasi dan harga dalam satuan terkecil mata uang.",
+    scope: "appointments:write",
+    method: "POST",
+    path: "/v1/appointments/services",
+    mode: "body",
+    idempotent: true,
+    params: {
+      name: z2.string().min(1).describe("Nama layanan"),
+      durationMinutes: z2.number().int().min(1).max(1440).describe("Durasi menit"),
+      priceMinor: z2.number().int().nullable().optional().describe("Harga"),
+      currency: z2.string().nullable().optional().describe("Mata uang 3 huruf"),
+      description: z2.string().nullable().optional().describe("Deskripsi"),
+      isActive: z2.boolean().describe("Aktif atau tidak")
+    }
+  },
+  {
+    name: "update_appointment_service",
+    title: "Ubah Layanan Janji Temu",
+    description: "Nonaktifkan dengan `isActive: false` — tidak ada endpoint DELETE.",
+    scope: "appointments:write",
+    method: "PUT",
+    path: "/v1/appointments/services/{id}",
+    idempotent: true,
+    destructive: false,
+    params: {
+      id: z2.string().describe("ID layanan"),
+      name: z2.string().min(1).describe("Nama layanan"),
+      durationMinutes: z2.number().int().min(1).max(1440).describe("Durasi menit"),
+      priceMinor: z2.number().int().nullable().optional().describe("Harga"),
+      currency: z2.string().nullable().optional().describe("Mata uang"),
+      description: z2.string().nullable().optional().describe("Deskripsi"),
+      isActive: z2.boolean().describe("Aktif atau tidak")
+    }
+  },
+  {
+    name: "update_appointment_settings",
+    title: "Ubah Pengaturan Janji Temu",
+    description: "Membutuhkan peran admin/owner organisasi pembuat key.",
+    scope: "appointments:write",
+    method: "PUT",
+    path: "/v1/appointments/settings",
+    idempotent: true,
+    destructive: false,
+    params: {
+      timezone: z2.string().describe("Zona waktu IANA, mis. Asia/Jakarta"),
+      minLeadMinutes: z2.number().int().min(0).describe("Jeda minimum"),
+      weeklyHours: z2.array(z2.object({ enabled: z2.boolean(), start: z2.string(), end: z2.string() })).describe("Jam kerja mingguan"),
+      googleSyncEnabled: z2.boolean().describe("Sinkronkan ke Google Calendar"),
+      googleCalendarId: z2.string().describe("ID kalender Google")
+    }
+  },
+  {
+    name: "create_booking",
+    title: "Buat Booking",
+    description: "Slot yang sudah dipakai ditolak 409. Bila sinkron Google aktif, acara ditulis sebelum respons.",
+    scope: "appointments:write",
+    method: "POST",
+    path: "/v1/appointments/bookings",
+    mode: "body",
+    idempotent: true,
+    openWorld: true,
+    params: {
+      contactId: z2.string().describe("ID kontak"),
+      serviceId: z2.string().describe("ID layanan"),
+      startsAt: z2.string().describe("Waktu mulai (ISO 8601)"),
+      note: z2.string().nullable().optional().describe("Catatan booking")
+    }
+  },
+  {
+    name: "update_booking_status",
+    title: "Ubah Status Booking",
+    description: "Transisi divalidasi dan disinkronkan ke Google Calendar.",
+    scope: "appointments:write",
+    method: "PATCH",
+    path: "/v1/appointments/bookings/{id}/status",
+    idempotent: true,
+    destructive: false,
+    openWorld: true,
+    params: {
+      id: z2.string().describe("ID booking"),
+      status: z2.enum(["booked", "cancelled", "completed", "no_show"]).describe("Status baru")
+    }
+  },
+  {
+    name: "resync_booking",
+    title: "Sinkron Ulang Booking",
+    description: "Tarik ulang status booking dari Google Calendar.",
+    scope: "appointments:write",
+    method: "POST",
+    path: "/v1/appointments/bookings/{id}/google-resync",
+    idempotent: true,
+    openWorld: true,
+    params: { id: z2.string().describe("ID booking") }
+  },
+  {
+    name: "update_point_settings",
+    title: "Ubah Pengaturan Poin",
+    description: "Level harus mencakup 0 dan ambang unik. Membutuhkan admin/owner organisasi.",
+    scope: "points:write",
+    method: "PUT",
+    path: "/v1/points/settings",
+    idempotent: true,
+    destructive: false,
+    params: {
+      levels: z2.array(z2.object({ name: z2.string(), minPoints: z2.number().int() })).min(1).describe("Level poin"),
+      orderPointsEnabled: z2.boolean().describe("Poin dari order aktif"),
+      orderPointsPerAmount: z2.number().int().describe("Poin per satuan nominal"),
+      orderAmountUnitMinor: z2.number().int().describe("Satuan nominal"),
+      dealPointsEnabled: z2.boolean().describe("Poin deal aktif"),
+      dealWonPoints: z2.number().int().describe("Poin deal menang")
+    }
+  },
+  {
+    name: "adjust_contact_points",
+    title: "Sesuaikan Poin Kontak",
+    description: "`award`/`redeem` butuh angka positif; `adjust` menerima angka bertanda. " + "Kunci idempotensi mencegah poin dobel.",
+    scope: "points:write",
+    method: "POST",
+    path: "/v1/points/contacts/{contactId}/adjust",
+    mode: "body",
+    idempotent: true,
+    params: {
+      contactId: z2.string().describe("ID kontak"),
+      kind: z2.enum(["award", "redeem", "adjust"]).describe("Jenis perubahan"),
+      points: z2.number().describe("Jumlah poin"),
+      note: z2.string().optional().describe("Catatan ledger")
+    }
+  },
+  {
+    name: "create_broadcast",
+    title: "Buat Broadcast",
+    description: "Buat draft broadcast. Ambil ID kanal/segmen dari `get_broadcast_meta`, jangan menebak.",
+    scope: "broadcasts:write",
+    method: "POST",
+    path: "/v1/broadcasts",
+    mode: "body",
+    idempotent: true,
+    params: {
+      name: z2.string().min(1).max(120).describe("Nama broadcast"),
+      channelAccountId: z2.string().nullable().optional().describe("ID kanal"),
+      segmentId: z2.string().nullable().optional().describe("ID segmen"),
+      targetDefinition: z2.record(z2.string(), z2.unknown()).optional().describe("Filter penerima"),
+      content: z2.record(z2.string(), z2.unknown()).describe("Teks/media/tombol pesan"),
+      timezone: z2.string().optional().describe("Zona waktu penjadwalan"),
+      schedule: z2.record(z2.string(), z2.unknown()).optional().describe("Jadwal")
+    }
+  },
+  {
+    name: "preview_broadcast",
+    title: "Pratinjau Penerima Broadcast",
+    description: "Hanya menghitung jumlah penerima — TIDAK mengirim atau menulis data.",
+    scope: "broadcasts:write",
+    method: "POST",
+    path: "/v1/broadcasts/{id}/preview",
+    params: { id: z2.string().describe("ID broadcast") }
+  },
+  {
+    name: "schedule_broadcast",
+    title: "Jadwalkan Broadcast",
+    description: "Worker akan mematerialisasi penerima dan mengantrekan pesan ke tiap kanal.",
+    scope: "broadcasts:write",
+    method: "POST",
+    path: "/v1/broadcasts/{id}/schedule",
+    idempotent: true,
+    destructive: true,
+    openWorld: true,
+    params: { id: z2.string().describe("ID broadcast") }
+  },
+  {
+    name: "cancel_broadcast",
+    title: "Batalkan Broadcast",
+    description: "Hanya broadcast yang belum terminal yang bisa dibatalkan.",
+    scope: "broadcasts:write",
+    method: "POST",
+    path: "/v1/broadcasts/{id}/cancel",
+    idempotent: true,
+    openWorld: true,
+    params: { id: z2.string().describe("ID broadcast") }
+  },
+  {
+    name: "delete_broadcast",
+    title: "Hapus Broadcast",
+    description: "Hapus broadcast beserta daftar penerimanya.",
+    scope: "broadcasts:write",
+    method: "DELETE",
+    path: "/v1/broadcasts/{id}",
+    params: { id: z2.string().describe("ID broadcast") }
+  },
+  {
+    name: "update_conversion_settings",
+    title: "Ubah Pengaturan Konversi",
+    description: "Simpan kredensial Meta CAPI / Google Ads terenkripsi. `null` menghapus, " + "undefined mempertahankan nilai lama. Membutuhkan admin/owner.",
+    scope: "conversions:write",
+    method: "PUT",
+    path: "/v1/conversions/settings",
+    idempotent: true,
+    destructive: false,
+    openWorld: true,
+    params: {
+      metaEnabled: z2.boolean().describe("Aktifkan Meta CAPI"),
+      metaPixelId: z2.string().nullable().optional().describe("Pixel ID"),
+      metaAccessToken: z2.string().nullable().optional().describe("Token Meta"),
+      metaTestEventCode: z2.string().nullable().optional().describe("Kode uji Meta"),
+      googleEnabled: z2.boolean().describe("Aktifkan Google Ads"),
+      googleCustomerId: z2.string().nullable().optional().describe("Customer ID"),
+      googleLoginCustomerId: z2.string().nullable().optional().describe("Login customer ID"),
+      googleConversionActionId: z2.string().nullable().optional().describe("Conversion action ID"),
+      googleRefreshToken: z2.string().nullable().optional().describe("Refresh token"),
+      autoOrderEnabled: z2.boolean().describe("Lapor otomatis order berbayar"),
+      autoOrderEventName: z2.string().min(1).describe("Nama event order"),
+      autoDealEnabled: z2.boolean().describe("Lapor otomatis deal menang"),
+      autoDealEventName: z2.string().min(1).describe("Nama event deal")
     }
   }
 ];

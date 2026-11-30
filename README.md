@@ -113,13 +113,15 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `list_automation` | `automation:read` |
 | `webhook_deliveries`, `list_webhook_endpoints` | `webhooks:read` |
 | `list_conversations`, `list_conversation_messages` | `conversations:read` |
-| `list_contacts`, `get_contact` | `contacts:read` |
-| `list_contact_fields`, `list_contact_segments`, `list_contact_segment_members`, `list_contact_notes` | `contacts:read` |
-| `list_deals`, `get_deal` | `deals:read` |
+| `list_contacts`, `get_contact`, `get_contact_timeline`, `list_contact_fields`, `list_contact_segments`, `list_contact_segment_members`, `list_contact_notes` | `contacts:read` |
+| `list_deals`, `get_deal`, `list_deal_stages`, `get_deal_board` | `deals:read` |
 | `list_products` | `products:read` |
-| `list_appointments` | `appointments:read` |
-| `list_point_ledger`, `point_leaderboard` | `points:read` |
+| `list_appointments`, `list_appointment_services`, `get_appointment_settings`, `find_appointment_slots` | `appointments:read` |
+| `list_point_ledger`, `point_leaderboard`, `get_point_settings` | `points:read` |
 | `list_orders`, `get_order` | `orders:read` |
+| `list_discount_codes` | `discounts:read` |
+| `list_broadcasts`, `get_broadcast_meta`, `get_broadcast`, `list_broadcast_recipients` | `broadcasts:read` |
+| `get_conversion_settings`, `list_conversion_log` | `conversions:read` |
 | `list_flows`, `get_flow`, `list_flow_runs` | `flows:read` |
 | `list_sequences`, `get_sequence`, `list_sequence_enrollments` | `sequences:read` |
 | `list_chat_links`, `get_chat_link` | `chatlinks:read` |
@@ -132,12 +134,23 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `create_automation` | `automation:write` |
 | `send_conversation_message`, `assign_conversation` | `conversations:write` |
 | `create_webhook_endpoint`, `update_webhook_endpoint`, `delete_webhook_endpoint` | `webhooks:write` |
+| `create_contact`, `update_contact`, `delete_contact`, `add_contact_note`, `create_contact_field`, `create_contact_segment`, `import_contacts`, `promote_contacts` | `contacts:write` |
+| `create_deal`, `update_deal`, `move_deal`, `delete_deal`, `create_deal_stage`, `reorder_deal_stages`, `update_deal_stage` | `deals:write` |
+| `create_product`, `update_product`, `delete_product` | `products:write` |
+| `create_order`, `cancel_order`, `refresh_checkout_link` | `orders:write` |
+| `create_discount_code`, `update_discount_code`, `delete_discount_code` | `discounts:write` |
+| `create_appointment_service`, `update_appointment_service`, `update_appointment_settings`, `create_booking`, `update_booking_status`, `resync_booking` | `appointments:write` |
+| `update_point_settings`, `adjust_contact_points` | `points:write` |
+| `create_broadcast`, `preview_broadcast`, `schedule_broadcast`, `cancel_broadcast`, `delete_broadcast` | `broadcasts:write` |
+| `update_conversion_settings` | `conversions:write` |
 
-`orders:read` terpisah dari `products:read` karena order memuat pembeli dan
-nominal. Field/segmen/catatan kontak memakai `contacts:read` yang sama dengan
-daftar/detail kontak; `automation:read` juga tidak membuka flow/sequence/tautan
-pemicu. `conversations:read` tidak pernah membuka balasan, dan `webhooks:read`
-tidak pernah mengubah tujuan webhook.
+Katalog lengkapnya **104 tool**. `orders:read` dipisah dari `products:read` karena
+order memuat pembeli dan nominal; `discounts:read`, `broadcasts:read`, dan
+`conversions:read` juga terpisah. Scope tulis yang baru tidak masuk consent OAuth
+default — kunci lama harus dibuat ulang untuk melihatnya. `automation:read` tidak
+membuka flow/sequence/tautan pemicu; `conversations:read` tidak pernah membuka
+balasan; `webhooks:read` tidak pernah mengubah tujuan webhook; dan
+`broadcasts:read` tidak bisa menjadwalkan siaran.
 
 `ai_caption` dan `ai_hashtag` **mengonsumsi kredit AI** — tarifnya sama dengan
 pemakaian lewat UI.
