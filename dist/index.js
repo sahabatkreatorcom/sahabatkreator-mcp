@@ -174,6 +174,21 @@ var MCP_TOOLS = [
     params: { id: z2.string().describe("ID akun dari `list_accounts`") }
   },
   {
+    name: "disconnect_account",
+    title: "Putuskan Akun Sosial Media",
+    description: "Memutus satu akun sosial dari organisasi. Tindakan INI TIDAK BISA DIBATALKAN: " + "semua post akun ini ikut terhapus (cascade), post_group yang jadi kosong dibersihkan, " + "aturan automation yang menyasar akun ini dinonaktifkan, dan akun bridge dicabut dari " + "Repliz. Butuh scope `accounts:disconnect` DAN permission organisasi " + "`accounts.disconnect`; scope API tidak menggantikan izin org.\n\n" + "Wajib kirim `confirmUsername` sama persis dengan `username` dari `list_accounts`. " + "Salah ketik ditolak 400 sebelum ada yang dihapus. Untuk berhenti sementara tanpa " + "menghapus post, matikan jadwal/post akun itu lewat tool post — jangan memutus akunnya.",
+    scope: "accounts:disconnect",
+    method: "DELETE",
+    path: "/v1/accounts/{id}",
+    mode: "body",
+    destructive: true,
+    openWorld: true,
+    params: {
+      id: z2.string().describe("ID akun dari `list_accounts`"),
+      confirmUsername: z2.string().min(1).describe("Username akun persis seperti yang tampil di `list_accounts`")
+    }
+  },
+  {
     name: "list_posts",
     title: "Daftar Post",
     description: "Daftar post (draft, terjadwal, sudah tayang).",
@@ -1995,7 +2010,7 @@ function buildToolRequest(tool, args = {}) {
   const query = [];
   const pathParams = new Set;
   const useBody = tool.mode === "body" || tool.method !== "GET";
-  const queryOnly = tool.method === "GET" || tool.method === "DELETE";
+  const queryOnly = tool.method === "GET" || tool.method === "DELETE" && tool.mode !== "body";
   for (const [key, value] of Object.entries(args)) {
     if (value === undefined)
       continue;
@@ -2010,7 +2025,7 @@ function buildToolRequest(tool, args = {}) {
   }
   if (query.length)
     path += `?${query.join("&")}`;
-  const isBody = useBody && tool.method !== "DELETE";
+  const isBody = useBody && (tool.method !== "DELETE" || tool.mode === "body");
   const bodyEntries = isBody ? Object.entries(args).filter(([key, value]) => !pathParams.has(key) && !CLIENT_ONLY_PARAMS.has(key) && value !== undefined) : undefined;
   const body = bodyEntries && bodyEntries.length > 0 ? Object.fromEntries(bodyEntries) : undefined;
   const headers = tool.idempotent ? idempotencyHeaders(tool, args) : undefined;

@@ -134,6 +134,7 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `create_carousel`, `get_carousel`, `create_video`, `get_video`, `create_auto_clip`, `get_auto_clip`, `select_auto_clip` | `renders:write` |
 | `create_automation`, `update_automation`, `delete_automation` | `automation:write` |
 | `send_conversation_message`, `assign_conversation` | `conversations:write` |
+| `disconnect_account` | `accounts:disconnect` |
 | `create_webhook_endpoint`, `update_webhook_endpoint`, `delete_webhook_endpoint` | `webhooks:write` |
 | `create_contact`, `update_contact`, `delete_contact`, `add_contact_note`, `delete_contact_note`, `create_contact_field`, `update_contact_field`, `delete_contact_field`, `create_contact_segment`, `delete_contact_segment`, `import_contacts`, `scan_promotable_contacts`, `promote_contacts` | `contacts:write` |
 | `create_deal`, `update_deal`, `move_deal`, `delete_deal`, `create_deal_stage`, `reorder_deal_stages`, `update_deal_stage`, `delete_deal_stage` | `deals:write` |
@@ -145,7 +146,7 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `create_broadcast`, `preview_broadcast`, `schedule_broadcast`, `cancel_broadcast`, `delete_broadcast` | `broadcasts:write` |
 | `update_conversion_settings` | `conversions:write` |
 
-Katalog lengkapnya **137 tool** (62 baca + 75 tulis). `orders:read` dipisah dari `products:read` karena
+Katalog lengkapnya **138 tool** (62 baca + 76 tulis). `orders:read` dipisah dari `products:read` karena
 order memuat pembeli dan nominal; `discounts:read`, `broadcasts:read`, dan
 `conversions:read` juga terpisah. Scope tulis yang baru tidak masuk consent OAuth
 default — kunci lama harus dibuat ulang untuk melihatnya. `automation:read` tidak
@@ -157,6 +158,11 @@ balasan; `webhooks:read` tidak pernah mengubah tujuan webhook; dan
 **mengonsumsi kredit AI** — tarifnya sama dengan pemakaian lewat UI.
 `get_platform_options` wajib dipanggil sebelum `create_post` ke akun TikTok:
 daftar `privacy` yang sah berbeda per akun dan tidak bisa ditebak.
+
+`disconnect_account` memakai scope `accounts:disconnect`, bukan `accounts:write`.
+Ia menghapus semua post akun itu lewat cascade dan menonaktifkan aturan automation
+yang menyasar akun tersebut; kirim `confirmUsername` persis seperti di
+`list_accounts` dan pastikan pembuat key punya permission `accounts.disconnect`.
 
 ### Menerbitkan post tidak bisa dibatalkan
 
