@@ -103,8 +103,8 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 
 | Tool | Scope |
 |---|---|
-| `ping` | — (selalu tersedia) |
-| `list_accounts`, `account_statistic`, `get_platform_options` | `accounts:read` |
+| `ping`, `get_me` | — (selalu tersedia) |
+| `list_accounts`, `get_account`, `account_statistic`, `get_platform_options` | `accounts:read` |
 | `list_posts`, `get_post` | `posts:read` |
 | `analytics_overview`, `analytics_top_posts`, `analytics_timeseries` | `analytics:read` |
 | `report_summary` | `reports:read` |
@@ -146,7 +146,7 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `create_broadcast`, `preview_broadcast`, `schedule_broadcast`, `cancel_broadcast`, `delete_broadcast` | `broadcasts:write` |
 | `update_conversion_settings` | `conversions:write` |
 
-Katalog lengkapnya **138 tool** (62 baca + 76 tulis). `orders:read` dipisah dari `products:read` karena
+Katalog lengkapnya **140 tool** (64 baca + 76 tulis). `orders:read` dipisah dari `products:read` karena
 order memuat pembeli dan nominal; `discounts:read`, `broadcasts:read`, dan
 `conversions:read` juga terpisah. Scope tulis yang baru tidak masuk consent OAuth
 default — kunci lama harus dibuat ulang untuk melihatnya. `automation:read` tidak

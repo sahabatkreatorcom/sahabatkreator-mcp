@@ -154,6 +154,25 @@ var MCP_TOOLS = [
     path: "/v1/accounts"
   },
   {
+    name: "get_account",
+    title: "Detail Satu Akun Sosial",
+    description: "Satu akun sosial — bentuknya sama persis dengan item di `list_accounts`. Pakai ini saat " + "sudah memegang satu `accountId` (mis. dari `create_post`): membaca seluruh daftar hanya " + `untuk satu baris membuat jawabannya jauh lebih besar daripada yang dibutuhkan.
+
+` + "Berguna untuk memeriksa `isConnected`/`needsReconnect` sebelum menjadwalkan post: akun " + "yang tokennya dicabut tetap ada di daftar, tetapi publish-nya akan gagal.",
+    scope: "accounts:read",
+    method: "GET",
+    path: "/v1/accounts/{id}",
+    params: { id: z2.string().describe("ID akun dari `list_accounts`") }
+  },
+  {
+    name: "get_me",
+    title: "Identitas Token",
+    description: "Siapa yang sedang terhubung: user pembuat API key (nama, email, avatar), organisasi " + "yang diwakilinya (nama, slug, logo, role), dan scope key itu. Tanpa scope — sama seperti " + "`ping` — karena ini identitas token itu sendiri, bukan data organisasi.\n\n" + "Pakai untuk memastikan key yang dipasang memang milik organisasi yang dimaksud sebelum " + 'melakukan tindakan destruktif, dan untuk menampilkan "terhubung sebagai …" ke pengguna.',
+    scope: "",
+    method: "GET",
+    path: "/v1/me"
+  },
+  {
     name: "account_statistic",
     title: "Statistik Akun",
     description: "Statistik agregat satu akun yang terhubung lewat bridge (follower, jumlah post, " + "jumlah pesan). Dua jawaban yang bukan kegagalan: akun yang tidak terhubung lewat " + "bridge dijawab 400, dan platform yang tidak menyediakan statistik (Page Facebook, " + "channel YouTube) menjawab `unsupported: true` dengan `statistic: null`. Jangan " + "mengulangnya.",
