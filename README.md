@@ -104,20 +104,20 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | Tool | Scope |
 |---|---|
 | `ping` | — (selalu tersedia) |
-| `list_accounts` | `accounts:read` |
+| `list_accounts`, `account_statistic`, `get_platform_options` | `accounts:read` |
 | `list_posts`, `get_post` | `posts:read` |
-| `analytics_overview`, `analytics_top_posts` | `analytics:read` |
+| `analytics_overview`, `analytics_top_posts`, `analytics_timeseries` | `analytics:read` |
 | `report_summary` | `reports:read` |
 | `list_media` | `media:read` |
 | `render_manifest` | `renders:read` |
 | `list_automation` | `automation:read` |
-| `webhook_deliveries`, `list_webhook_endpoints` | `webhooks:read` |
+| `webhook_deliveries`, `list_webhook_endpoints`, `list_webhook_events` | `webhooks:read` |
 | `list_conversations`, `list_conversation_messages` | `conversations:read` |
 | `list_contacts`, `get_contact`, `get_contact_timeline`, `list_contact_fields`, `list_contact_segments`, `list_contact_segment_members`, `list_contact_notes` | `contacts:read` |
-| `list_deals`, `get_deal`, `list_deal_stages`, `get_deal_board` | `deals:read` |
+| `list_deals`, `get_deal`, `list_deal_stages`, `get_deal_board`, `list_contact_deals` | `deals:read` |
 | `list_products` | `products:read` |
 | `list_appointments`, `list_appointment_services`, `get_appointment_settings`, `find_appointment_slots` | `appointments:read` |
-| `list_point_ledger`, `point_leaderboard`, `get_point_settings` | `points:read` |
+| `list_point_ledger`, `point_leaderboard`, `get_point_settings`, `contact_points` | `points:read` |
 | `list_orders`, `get_order` | `orders:read` |
 | `list_discount_codes` | `discounts:read` |
 | `list_broadcasts`, `get_broadcast_meta`, `get_broadcast`, `list_broadcast_recipients` | `broadcasts:read` |
@@ -125,17 +125,18 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `list_flows`, `get_flow`, `list_flow_runs` | `flows:read` |
 | `list_sequences`, `get_sequence`, `list_sequence_enrollments` | `sequences:read` |
 | `list_chat_links`, `get_chat_link` | `chatlinks:read` |
-| `trends` | `ai:read` |
-| `ai_caption`, `ai_hashtag` | `ai:write` |
+| `trends`, `ai_usage` | `ai:read` |
+| `ai_caption`, `ai_hashtag`, `ai_rewrite`, `ai_repurpose`, `trend_ideas` | `ai:write` |
 | `import_media` | `media:write` |
 | `create_upload_url`, `confirm_upload` | `media:write` |
 | `create_post`, `delete_post` | `posts:write` |
 | `publish_post`, `retry_post` | `posts:publish` |
-| `create_automation` | `automation:write` |
+| `create_carousel`, `get_carousel`, `create_video`, `get_video`, `create_auto_clip`, `get_auto_clip`, `select_auto_clip` | `renders:write` |
+| `create_automation`, `update_automation`, `delete_automation` | `automation:write` |
 | `send_conversation_message`, `assign_conversation` | `conversations:write` |
 | `create_webhook_endpoint`, `update_webhook_endpoint`, `delete_webhook_endpoint` | `webhooks:write` |
-| `create_contact`, `update_contact`, `delete_contact`, `add_contact_note`, `create_contact_field`, `create_contact_segment`, `import_contacts`, `promote_contacts` | `contacts:write` |
-| `create_deal`, `update_deal`, `move_deal`, `delete_deal`, `create_deal_stage`, `reorder_deal_stages`, `update_deal_stage` | `deals:write` |
+| `create_contact`, `update_contact`, `delete_contact`, `add_contact_note`, `delete_contact_note`, `create_contact_field`, `update_contact_field`, `delete_contact_field`, `create_contact_segment`, `delete_contact_segment`, `import_contacts`, `scan_promotable_contacts`, `promote_contacts` | `contacts:write` |
+| `create_deal`, `update_deal`, `move_deal`, `delete_deal`, `create_deal_stage`, `reorder_deal_stages`, `update_deal_stage`, `delete_deal_stage` | `deals:write` |
 | `create_product`, `update_product`, `delete_product` | `products:write` |
 | `create_order`, `cancel_order`, `refresh_checkout_link` | `orders:write` |
 | `create_discount_code`, `update_discount_code`, `delete_discount_code` | `discounts:write` |
@@ -144,7 +145,7 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `create_broadcast`, `preview_broadcast`, `schedule_broadcast`, `cancel_broadcast`, `delete_broadcast` | `broadcasts:write` |
 | `update_conversion_settings` | `conversions:write` |
 
-Katalog lengkapnya **104 tool**. `orders:read` dipisah dari `products:read` karena
+Katalog lengkapnya **137 tool** (62 baca + 75 tulis). `orders:read` dipisah dari `products:read` karena
 order memuat pembeli dan nominal; `discounts:read`, `broadcasts:read`, dan
 `conversions:read` juga terpisah. Scope tulis yang baru tidak masuk consent OAuth
 default — kunci lama harus dibuat ulang untuk melihatnya. `automation:read` tidak
@@ -152,8 +153,10 @@ membuka flow/sequence/tautan pemicu; `conversations:read` tidak pernah membuka
 balasan; `webhooks:read` tidak pernah mengubah tujuan webhook; dan
 `broadcasts:read` tidak bisa menjadwalkan siaran.
 
-`ai_caption` dan `ai_hashtag` **mengonsumsi kredit AI** — tarifnya sama dengan
-pemakaian lewat UI.
+`ai_caption`, `ai_hashtag`, `ai_rewrite`, `ai_repurpose`, dan `trend_ideas`
+**mengonsumsi kredit AI** — tarifnya sama dengan pemakaian lewat UI.
+`get_platform_options` wajib dipanggil sebelum `create_post` ke akun TikTok:
+daftar `privacy` yang sah berbeda per akun dan tidak bisa ditebak.
 
 ### Menerbitkan post tidak bisa dibatalkan
 

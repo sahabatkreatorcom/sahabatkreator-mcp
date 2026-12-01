@@ -22,6 +22,21 @@ var AUTOMATION_REPLY_LIMITS = {
 // ../../packages/api/src/mcp/tools.ts
 import { z as z2 } from "zod";
 
+// ../../packages/api/src/public-api/platform-settings.ts
+var PLATFORM_SETTINGS_DESCRIPTION = [
+  "Pengaturan khusus platform. Key yang tidak dikenal diabaikan, jadi aman mengirim objek kosong.",
+  "",
+  '- **tiktok** — `privacy` (wajib **kecuali** saat `postMode` = `"inbox"`; ' + "**nilai yang sah berbeda per akun**, jadi baca daftarnya lewat " + "`GET /v1/accounts/{id}/platform-options` — tool MCP `get_platform_options` — " + "jangan menebak), " + "`allowComment`, " + "`allowDuet`, `allowStitch` (boolean), `isAigc` (label konten dibuat/diedit AI), " + "`title` (maks 90), `autoAddMusic` " + "(**hanya post foto**; post video tidak bisa memakai musik dari API — pilih `postMode` " + '`"inbox"` dan atur musiknya di app TikTok), ' + "`disclosure` + `brandOrganic` / `brandContent` (konten komersial). " + "`musicConsent` juga diterima, tapi ia hanya **deklarasi audit** — disimpan di " + "`platform_settings` dan TIDAK dikirim ke TikTok, karena Content Posting API tidak " + "punya field tersebut. Isinya tidak mengubah hasil publish.",
+  '  - `postMode`: `"direct"` (bawaan) atau `"inbox"`. Dengan `"inbox"`, konten ' + "dikirim ke inbox akun TikTok itu dan **user yang mempostingnya di app TikTok** — " + "bukan kita. Di app, konten itu **dibuka lewat notifikasi di tab Kotak Masuk " + "(Inbox)**; TikTok mensyaratkan user mengetuk notifikasi itu untuk masuk ke " + "editornya, jadi sampaikan letaknya ke user Anda — tanpa itu ia akan mengira " + "kontennya hilang. Notifikasi itu juga bisa **tertunda** (terpantau sampai " + "sekitar 1,5 jam meski status TikTok sudah final), jadi beri tahu user untuk " + "**menunggu, bukan mengirim ulang** — kuota 5 draft menunggu per 24 jam mudah " + "habis kalau ia mengulang. Jalur ini untuk alur **kirim cepat dari dashboard, " + "selesaikan di " + "app**: musik, efek, cover, dan stiker tidak bisa diatur lewat API, jadi kalau " + "kontenmu butuh itu, `inbox` lebih tepat daripada `direct`. Post seperti ini " + "berstatus `inbox` — **bukan** " + "`published` — dan `platformPostUrl` tetap `null` karena belum ada post yang bisa " + "ditautkan. Batas TikTok: 5 draft menunggu per 24 jam per akun. Berlaku untuk **video " + "maupun foto**, tapi konsekuensinya berbeda dan jangan disamakan: pada **video**, " + "endpoint inbox tidak punya `post_info` sama sekali sehingga `privacy`, `allow*`, " + "`disclosure`, `isAigc`, `autoAddMusic`, dan **caption tidak dikirim** — user menulis " + "captionnya lagi " + "di app; pada **foto**, TikTok mendukung `title`/`description` di jalur upload sehingga " + "**caption ikut terkirim**, sedangkan `privacy`, `allow*`, `disclosure`, dan " + "`autoAddMusic` tidak. Nilai mentah TikTok (`DIRECT_POST` / `MEDIA_UPLOAD`) juga " + "diterima.",
+  '- **instagram**, **instagram_standalone** — `postType`: `"story"` untuk story.',
+  "- **youtube** — `title`, `privacyStatus`, `categoryId`, `madeForKids`, " + "`containsSyntheticMedia` (label konten sintetis/AI). Semua punya nilai bawaan yang " + "aman, jadi boleh dikosongkan.",
+  "- **pinterest** — `link` (URL tujuan). Adapter juga membaca `title` (default: potongan " + "`content`) dan `coverImageUrl` (khusus video) bila Anda mengirimnya. **Board tujuan " + "tidak diatur di sini** — ia melekat pada akun dan harus dipilih di dashboard lebih " + "dulu; tanpa itu publish gagal `pinterest_no_board`.",
+  '- **google_business** — `topicType` (default `"STANDARD"`) dan `scheduledAt`. ' + "**Lokasi tidak diatur di sini** — ia melekat pada akun dan harus dipilih di dashboard; " + "tanpa itu publish gagal `gbp_location_required`.",
+  "- **facebook** — `link` (URL), `mentions` (array ID Page).",
+  "- **threads** — `crossreshareToIg` (boolean), `locationId`, `locationName` " + "(label lokasi — hanya dipakai UI saat post dibuka lagi untuk diedit; " + "adapter publish memakai `locationId`)."
+].join(`
+`);
+
 // ../../packages/api/src/public-api/platforms.ts
 import { z } from "zod";
 var PlatformEnum = z.enum([
@@ -37,8 +52,90 @@ var PlatformEnum = z.enum([
   "bluesky",
   "google_business"
 ]);
+var AiPlatformEnum = z.enum([
+  "instagram",
+  "facebook",
+  "tiktok",
+  "youtube",
+  "linkedin",
+  "linkedin_org",
+  "pinterest",
+  "threads",
+  "x"
+]);
+var TrendIdeaPlatformEnum = z.enum([
+  "instagram",
+  "facebook",
+  "tiktok",
+  "youtube",
+  "linkedin",
+  "pinterest",
+  "threads",
+  "x"
+]);
 
 // ../../packages/api/src/mcp/tools.ts
+var automationActionParam = z2.discriminatedUnion("type", [
+  z2.object({
+    type: z2.literal("reply"),
+    message: z2.string().max(AUTOMATION_REPLY_LIMITS.maxMessage).describe("Teks balasan tetap. Boleh memakai placeholder {{username}}, {{name}}, " + "dan {{keyword}}. Wajib diisi, kecuali bila memakai rich.kind " + '"carousel" yang isinya sudah ada di kartu.'),
+    rich: z2.discriminatedUnion("kind", [
+      z2.object({
+        kind: z2.literal("button"),
+        buttons: z2.array(z2.discriminatedUnion("type", [
+          z2.object({
+            type: z2.literal("web_url"),
+            title: z2.string().max(AUTOMATION_REPLY_LIMITS.maxButtonTitle),
+            url: z2.string().describe("Wajib diawali https://")
+          }),
+          z2.object({
+            type: z2.literal("postback"),
+            title: z2.string().max(AUTOMATION_REPLY_LIMITS.maxButtonTitle),
+            payload: z2.string().max(AUTOMATION_REPLY_LIMITS.maxPostbackPayload).describe("Nilai yang dikirim balik ke webhook Anda sebagai event " + "messaging_postbacks saat tombol ditekan. Bukan teks yang " + "dibaca pelanggan — pakai kunci yang bisa Anda cocokkan " + "sendiri, mis. harga-paket-b.")
+          })
+        ])).min(1).max(AUTOMATION_REPLY_LIMITS.maxButtons).describe(`Maksimal ${AUTOMATION_REPLY_LIMITS.maxButtons} tombol`)
+      }),
+      z2.object({
+        kind: z2.literal("carousel"),
+        elements: z2.array(z2.object({
+          title: z2.string().max(AUTOMATION_REPLY_LIMITS.maxElementTitle),
+          subtitle: z2.string().max(AUTOMATION_REPLY_LIMITS.maxElementSubtitle).optional(),
+          imageUrl: z2.string().optional().describe("URL gambar kartu; boleh URL eksternal, wajib https://"),
+          buttons: z2.array(z2.discriminatedUnion("type", [
+            z2.object({
+              type: z2.literal("web_url"),
+              title: z2.string().max(AUTOMATION_REPLY_LIMITS.maxButtonTitle),
+              url: z2.string()
+            }),
+            z2.object({
+              type: z2.literal("postback"),
+              title: z2.string().max(AUTOMATION_REPLY_LIMITS.maxButtonTitle),
+              payload: z2.string().max(AUTOMATION_REPLY_LIMITS.maxPostbackPayload)
+            })
+          ])).min(1).max(AUTOMATION_REPLY_LIMITS.maxButtonsPerElement).optional()
+        })).min(1).max(AUTOMATION_REPLY_LIMITS.maxElements).describe(`Maksimal ${AUTOMATION_REPLY_LIMITS.maxElements} kartu. Satu kartu = ` + 'bentuk "gambar + tombol" di Instagram.')
+      })
+    ]).optional().describe('Tombol atau kartu pada balasan. HANYA untuk source: "dm" — balasan ' + 'komentar hanya bisa teks, jadi source: "comment" + rich ditolak 400.')
+  }),
+  z2.object({
+    type: z2.literal("ai_reply"),
+    tone: z2.enum(["ramah", "profesional", "lucu"]).optional().describe("Default ramah"),
+    delayMinutes: z2.number().min(0).max(30).optional().describe("Jeda sebelum membalas (default 2). Jeda bukan sekadar sopan: ia memberi " + "jendela untuk membatalkan bila pelanggan sudah dibalas manual."),
+    dryRun: z2.boolean().optional().describe("true = hanya membuat draf balasan tanpa mengirim. Pakai ini lebih dulu " + "untuk memeriksa mutu balasan sebelum aturan benar-benar mengirim.")
+  }),
+  z2.object({
+    type: z2.literal("comment_to_dm"),
+    message: z2.string().max(2000).describe("Teks DM yang dikirim ke penulis komentar. Hanya sah untuk source: " + '"comment" — server menolak pasangan lain.')
+  }),
+  z2.object({
+    type: z2.literal("enroll_sequence"),
+    sequenceId: z2.string().min(1).describe("ID sequence tujuan (dari list_sequences). Sequence harus berjalan di kanal " + "yang berpasangan dengan akun aturan ini.")
+  }),
+  z2.object({
+    type: z2.literal("award_points"),
+    points: z2.number().int().min(1).max(1e6).describe("Jumlah poin yang diberikan")
+  })
+]).describe("Aksi yang dijalankan saat pemicu cocok");
 var MCP_TOOLS = [
   {
     name: "ping",
@@ -55,6 +152,26 @@ var MCP_TOOLS = [
     scope: "accounts:read",
     method: "GET",
     path: "/v1/accounts"
+  },
+  {
+    name: "account_statistic",
+    title: "Statistik Akun",
+    description: "Statistik agregat satu akun yang terhubung lewat bridge (follower, jumlah post, " + "jumlah pesan). Dua jawaban yang bukan kegagalan: akun yang tidak terhubung lewat " + "bridge dijawab 400, dan platform yang tidak menyediakan statistik (Page Facebook, " + "channel YouTube) menjawab `unsupported: true` dengan `statistic: null`. Jangan " + "mengulangnya.",
+    scope: "accounts:read",
+    method: "GET",
+    path: "/v1/accounts/{id}/statistic",
+    openWorld: true,
+    params: { id: z2.string().describe("ID akun dari `list_accounts`") }
+  },
+  {
+    name: "get_platform_options",
+    title: "Pengaturan Platform per Akun",
+    description: "Nilai pengaturan yang SAH untuk satu akun — terutama `privacy` TikTok, yang " + "daftar opsinya berbeda per akun dan tidak bisa ditebak. Panggil tool ini SEBELUM " + "`create_post` untuk akun TikTok: tanpa nilai privacy yang sah, publish ditolak " + "`privacy_level_option_mismatch` (dan untuk post terjadwal baru ketahuan saat " + "jadwalnya menyala).",
+    scope: "accounts:read",
+    method: "GET",
+    path: "/v1/accounts/{id}/platform-options",
+    openWorld: true,
+    params: { id: z2.string().describe("ID akun dari `list_accounts`") }
   },
   {
     name: "list_posts",
@@ -97,6 +214,19 @@ var MCP_TOOLS = [
     params: { limit: z2.number().optional().describe("Jumlah post (default 10)") }
   },
   {
+    name: "analytics_timeseries",
+    title: "Deret Waktu Performa",
+    description: "Snapshot metrik per hari (chart pertumbuhan) untuk satu rentang. Saring per platform " + "atau per akun bila ingin deret yang bersih; tanpa filter, hasilnya gabungan.",
+    scope: "analytics:read",
+    method: "GET",
+    path: "/v1/analytics/timeseries",
+    params: {
+      days: z2.number().int().min(1).max(365).optional().describe("Jumlah hari ke belakang (default 30, maks 365)"),
+      platform: z2.string().optional().describe("Saring satu platform, mis. instagram"),
+      accountId: z2.string().optional().describe("Saring satu akun dari `list_accounts`")
+    }
+  },
+  {
     name: "report_summary",
     title: "Ringkasan Laporan",
     description: "Ringkasan laporan periode (post, engagement, goals).",
@@ -121,6 +251,172 @@ var MCP_TOOLS = [
     path: "/v1/renders/manifest"
   },
   {
+    name: "create_carousel",
+    title: "Buat Karusel",
+    description: "Membuat job render karusel (3–10 slide). Job berjalan async: respons berisi " + "`jobId`, lalu poll `get_carousel` sampai selesai. Tanpa `slides`, outline dibuat " + "AI dan memakai kredit AI. Butuh konfigurasi server; bila belum, jawabannya `503` " + "fitur belum tersedia — bukan kegagalan permintaan.",
+    scope: "renders:write",
+    method: "POST",
+    path: "/v1/carousel",
+    mode: "body",
+    idempotent: true,
+    openWorld: true,
+    params: {
+      topic: z2.string().min(3).max(300).describe("Topik karusel"),
+      slides: z2.array(z2.object({
+        title: z2.string().min(1).max(80),
+        body: z2.string().max(600).optional(),
+        backgroundMediaId: z2.string().nullable().optional().describe("Media library untuk background (dipakai mode library)")
+      })).min(1).max(11).optional().describe("Slide manual. Kosongkan agar outline dibuat AI"),
+      caption: z2.string().max(3000).optional().describe("Caption final; kosong = dibuat AI"),
+      settings: z2.object({
+        style: z2.enum(["outline", "box", "box_title_content", "plain"]).optional().describe("Default box"),
+        format: z2.enum(["portrait", "portrait4_5", "square"]).optional().describe("Default portrait4_5"),
+        slideCount: z2.number().int().min(3).max(10).optional().describe("Default 6"),
+        boxOpacity: z2.number().int().min(0).max(255).optional().describe("Default 235"),
+        titleFontFamily: z2.string().optional(),
+        contentFontFamily: z2.string().optional(),
+        backgroundMode: z2.enum(["library", "stock", "solid"]).optional().describe("Default solid"),
+        backgroundQuery: z2.string().max(200).optional().describe('Kata kunci wajib bila `backgroundMode: "stock"`'),
+        aiLayout: z2.object({ enabled: z2.boolean().optional() }).optional()
+      }).default({}).describe("Semua sub-field opsional; objek kosong memakai default server")
+    }
+  },
+  {
+    name: "get_carousel",
+    title: "Status Karusel",
+    description: "Status job karusel beserta slide yang sudah dirender (URL, ukuran, layout). " + "Poll berkala; `errorCode`/`errorMessage` menjelaskan kegagalan tanpa perlu menebak.",
+    scope: "renders:write",
+    method: "GET",
+    path: "/v1/carousel/{id}",
+    params: { id: z2.string().describe("Job ID dari `create_carousel`") }
+  },
+  {
+    name: "create_video",
+    title: "Buat Video",
+    description: "Merender video dari media library: video dasar dipotong/dirangkai, opsional " + "voiceover, BGM, transkrip caption, dan headline. Async — poll `get_video`. " + "Media harus sudah diunggah lebih dulu (`import_media`).",
+    scope: "renders:write",
+    method: "POST",
+    path: "/v1/video",
+    mode: "body",
+    idempotent: true,
+    openWorld: true,
+    params: {
+      baseVideoMediaId: z2.string().min(1).describe("Media video dasar (dari `list_media`)"),
+      clipMediaIds: z2.array(z2.string()).optional().describe("Klip tambahan yang dirangkai"),
+      voiceoverMediaId: z2.string().nullable().optional().describe("Media audio voiceover"),
+      bgmAudioTrackId: z2.string().nullable().optional().describe("ID track BGM dari library"),
+      publishToGallery: z2.boolean().optional().describe("Salin hasil ke galeri org bila selesai (default false)"),
+      settings: z2.object({
+        orientation: z2.enum(["portrait", "landscape", "square"]).optional().describe("Default portrait"),
+        resolution: z2.enum(["720p", "1080p"]).optional().describe("Default 1080p"),
+        removeOriginalAudio: z2.boolean().optional().describe("Default true"),
+        voiceVolume: z2.number().min(0).max(1).optional().describe("Default 1"),
+        bgmVolume: z2.number().min(0).max(1).optional().describe("Default 0.3"),
+        montage: z2.object({
+          minSegmentSeconds: z2.number().min(0.5).max(30).optional(),
+          maxSegmentSeconds: z2.number().min(0.5).max(60).optional()
+        }).nullable().optional(),
+        caption: z2.object({
+          enabled: z2.boolean().optional(),
+          language: z2.enum(["id", "en", "auto"]).optional(),
+          model: z2.enum(["tiny", "base", "small", "medium"]).optional(),
+          fontSize: z2.number().int().min(12).max(72).optional(),
+          fontColor: z2.string().optional(),
+          position: z2.enum(["bottom", "top", "center"]).optional(),
+          wordHighlight: z2.boolean().optional()
+        }).optional(),
+        headline: z2.object({
+          text: z2.string().min(1).max(120).describe("Wajib bila objek headline diisi"),
+          fontSize: z2.number().int().min(16).max(120).optional(),
+          fontColor: z2.string().optional(),
+          positionY: z2.number().min(0).max(1).optional()
+        }).nullable().optional(),
+        videoProcessing: z2.object({
+          trimStart: z2.number().min(0).optional().describe("Detik awal yang dipotong"),
+          trimEnd: z2.number().min(0).optional().describe("Detik akhir yang dipotong"),
+          mirror: z2.boolean().optional(),
+          speed: z2.number().min(0.25).max(4).optional(),
+          loopMode: z2.enum(["sequential", "random", "reverse"]).optional(),
+          overlay: z2.object({
+            url: z2.string().url().describe("URL gambar overlay (PNG transparan)"),
+            position: z2.enum([
+              "top-left",
+              "top-right",
+              "bottom-left",
+              "bottom-right",
+              "center",
+              "random"
+            ]).optional().describe("Default top-right"),
+            scale: z2.number().min(0.05).max(0.5).optional().describe("Default 0.15"),
+            opacity: z2.number().min(0).max(1).optional().describe("Default 1")
+          }).optional().describe("Logo/watermark")
+        }).optional().describe("Pemrosesan video; field yang kosong dilewati")
+      }).optional().describe("Pengaturan render; sub-field yang kosong memakai default server")
+    }
+  },
+  {
+    name: "get_video",
+    title: "Status Video",
+    description: "Status job render video beserta hasil/kesalahannya. Poll berkala.",
+    scope: "renders:write",
+    method: "GET",
+    path: "/v1/video/{id}",
+    params: { id: z2.string().describe("Job ID dari `create_video`") }
+  },
+  {
+    name: "create_auto_clip",
+    title: "Buat Auto-Clip",
+    description: "Menganalisis video panjang lalu mengusulkan klip pendek (hook, transkrip, " + "caption). Kirim TEPAT SATU dari `sourceUrl` (tautan) atau `baseVideoMediaId` " + "(media library). Async — poll `get_auto_clip`, lalu pilih segmen dengan " + "`select_auto_clip` untuk dirender. Butuh konfigurasi clipper; bila belum, `503`.",
+    scope: "renders:write",
+    method: "POST",
+    path: "/v1/auto-clip",
+    mode: "body",
+    idempotent: true,
+    openWorld: true,
+    params: {
+      sourceUrl: z2.string().url().max(2000).optional().describe("Tautan video sumber; alternatif `baseVideoMediaId`"),
+      sourceTier: z2.enum(["t1", "t2"]).optional().describe("Default t1"),
+      baseVideoMediaId: z2.string().nullable().optional().describe("Media library sumber; alternatif `sourceUrl`"),
+      clipSettings: z2.object({
+        targetClipCount: z2.number().int().min(1).max(20).optional(),
+        minDurationSec: z2.number().min(5).max(600).optional(),
+        maxDurationSec: z2.number().min(10).max(1800).optional(),
+        orientation: z2.enum(["portrait", "landscape", "square"]).optional(),
+        outputLanguage: z2.string().min(2).max(20).optional(),
+        userDirection: z2.string().max(1000).nullable().optional().describe("Arahan gaya, mis. 'fokus ke tips praktis'"),
+        captionEnabled: z2.boolean().optional()
+      }).default({}).describe("Pengaturan analisis; kosong = default server"),
+      renderSettings: z2.object({
+        resolution: z2.enum(["720p", "1080p"]).optional(),
+        removeOriginalAudio: z2.boolean().optional(),
+        bgmVolume: z2.number().min(0).max(1).optional()
+      }).optional()
+    }
+  },
+  {
+    name: "get_auto_clip",
+    title: "Status Auto-Clip",
+    description: "Status job auto-clip beserta segmen kandidat (durasi, skor, transkrip). " + "Pilih `segmentIds` yang diinginkan lalu panggil `select_auto_clip`.",
+    scope: "renders:write",
+    method: "GET",
+    path: "/v1/auto-clip/{id}",
+    params: { id: z2.string().describe("Job ID dari `create_auto_clip`") }
+  },
+  {
+    name: "select_auto_clip",
+    title: "Render Klip Pilihan",
+    description: "Menyatakan segmen hasil analisis mana yang dirender menjadi klip final (maks 20). " + "Memanggil ulang dengan pilihan sama tidak menggandakan hasil karena kuncinya " + "idempoten; pilihan BERBEDA membuat job render baru.",
+    scope: "renders:write",
+    method: "POST",
+    path: "/v1/auto-clip/{id}/select",
+    mode: "body",
+    idempotent: true,
+    params: {
+      id: z2.string().describe("Job ID dari `create_auto_clip`"),
+      segmentIds: z2.array(z2.string().min(1)).min(1).max(20).describe("ID segmen dari `get_auto_clip`")
+    }
+  },
+  {
     name: "ai_caption",
     title: "Generate Caption AI",
     description: "Generate caption + hashtag dari prompt (mengonsumsi kredit AI).",
@@ -131,7 +427,7 @@ var MCP_TOOLS = [
     openWorld: true,
     params: {
       prompt: z2.string().min(3).describe("Topik/deskripsi konten"),
-      platform: PlatformEnum.describe("Platform target"),
+      platform: AiPlatformEnum.describe("Platform target"),
       tone: z2.enum(["santai", "profesional", "lucu", "inspiratif", "promosi"]).optional().describe("Gaya bahasa (default santai)")
     }
   },
@@ -146,8 +442,127 @@ var MCP_TOOLS = [
     openWorld: true,
     params: {
       prompt: z2.string().min(3).describe("Topik konten"),
-      platform: z2.string().describe("Platform target"),
-      count: z2.number().optional().describe("Jumlah hashtag (default 10)")
+      platform: AiPlatformEnum.describe("Platform target"),
+      count: z2.number().int().min(1).max(30).optional().describe("Jumlah hashtag; server tetap membatasi ke rekomendasi platform")
+    }
+  },
+  {
+    name: "ai_rewrite",
+    title: "Tulis Ulang Teks AI",
+    description: "Menulis ulang teks yang sudah ada dengan gaya tertentu (mengonsumsi kredit AI). " + "Berguna untuk menyesuaikan caption lama ke platform lain atau membuat hook yang " + "lebih kuat. Isi `text`, bukan `prompt`.",
+    scope: "ai:write",
+    method: "POST",
+    path: "/v1/ai/rewrite",
+    mode: "body",
+    openWorld: true,
+    params: {
+      text: z2.string().min(10).max(3000).describe("Teks asli yang akan ditulis ulang"),
+      platform: AiPlatformEnum.describe("Platform target"),
+      style: z2.enum(["lebih-santai", "lebih-formal", "lebih-pendek", "lebih-panjang", "hook-kuat", "seo"]).optional().describe("Gaya penulisan ulang (default lebih-santai)")
+    }
+  },
+  {
+    name: "ai_repurpose",
+    title: "Ubah Konten ke Platform Lain",
+    description: "Mengubah satu konten menjadi versi untuk platform target dengan konvensi platform " + "itu (mengonsumsi kredit AI). Panggil sekali per platform tujuan.",
+    scope: "ai:write",
+    method: "POST",
+    path: "/v1/ai/repurpose",
+    mode: "body",
+    openWorld: true,
+    params: {
+      content: z2.string().min(10).max(6000).describe("Konten sumber"),
+      targetPlatform: AiPlatformEnum.describe("Platform tujuan"),
+      tone: z2.string().max(40).optional().describe("Nada tambahan, mis. 'hangat dan ringkas'")
+    }
+  },
+  {
+    name: "ai_usage",
+    title: "Sisa Kredit AI",
+    description: "Sisa kredit AI bulan ini beserta batas plan (`used`, `limit`, `period`). Pakai " + "SEBELUM memanggil generator AI dalam jumlah banyak — kredit yang habis membuat " + "panggilan berikutnya gagal. `configured: false` berarti org ini belum punya " + "konfigurasi AI: generator akan menjawab fitur belum tersedia, bukan kehabisan kredit.",
+    scope: "ai:read",
+    method: "GET",
+    path: "/v1/ai/usage"
+  },
+  {
+    name: "ai_usage_history",
+    title: "Riwayat Pemakaian AI",
+    description: "Riwayat pemakaian kredit AI organisasi (caption, hashtag, rewrite, carousel, alt-text, " + "predict-score, reply, trend_ideas). Bisa disaring per action, platform, dan rentang tanggal. " + "Termasuk ringkasan total kredit per filter dan kuota bulan berjalan.",
+    scope: "ai:read",
+    method: "GET",
+    path: "/v1/ai/usage/history",
+    params: {
+      page: z2.number().int().min(1).optional().describe("Halaman (default 1)"),
+      perPage: z2.number().int().min(1).max(200).optional().describe("Item per halaman (default 50, max 200)"),
+      action: z2.string().optional().describe("Saring action: caption|hashtag|rewrite|repurpose|carousel|alt-text|predict-score|reply|trend_ideas"),
+      platform: z2.string().optional().describe("Saring platform"),
+      from: z2.string().optional().describe("Dari tanggal (ISO 8601, inklusif)"),
+      to: z2.string().optional().describe("Sampai tanggal (ISO 8601, inklusif)")
+    }
+  },
+  {
+    name: "ai_carousel",
+    title: "Generate Outline Karusel AI",
+    description: "Menghasilkan outline karusel (judul + isi per slide) dari topik. Mengonsumsi kredit AI. " + "Hasilnya bisa dipakai langsung di `create_carousel` (field `slides`).",
+    scope: "ai:write",
+    method: "POST",
+    path: "/v1/ai/carousel",
+    mode: "body",
+    idempotent: true,
+    openWorld: true,
+    params: {
+      topic: z2.string().min(3).max(300).describe("Topik karusel"),
+      slideCount: z2.number().int().min(4).max(10).describe("Jumlah slide (4-10)"),
+      style: z2.enum(["edukasi", "promosi", "storytelling"]).default("edukasi").describe("Gaya karusel"),
+      platform: AiPlatformEnum.default("instagram").describe("Platform target")
+    }
+  },
+  {
+    name: "ai_alt_text",
+    title: "Generate Alt Text AI",
+    description: "Menghasilkan alt text deskriptif untuk aksesibilitas (screen reader) dari media library. " + "Mengonsumsi kredit AI. Hasilnya 1 kalimat Bahasa Indonesia, maks 125 karakter.",
+    scope: "ai:write",
+    method: "POST",
+    path: "/v1/ai/alt-text",
+    mode: "body",
+    idempotent: true,
+    openWorld: true,
+    params: {
+      mediaId: z2.string().min(1).describe("Media ID dari `list_media`")
+    }
+  },
+  {
+    name: "ai_predict_score",
+    title: "Prediksi Skor Engagement",
+    description: "Memrediksi skor engagement post berdasarkan rule-based (gratis, tidak pakai kredit AI). " + "Input: platform, tipe konten, panjang caption, jumlah hashtag, ada media/video, jam tayang. " + "Output: skor 0-100, level, dan saran perbaikan.",
+    scope: "ai:read",
+    method: "POST",
+    path: "/v1/ai/predict-score",
+    mode: "body",
+    params: {
+      platform: AiPlatformEnum.describe("Platform target"),
+      contentType: z2.enum(["image", "video", "carousel", "text"]).describe("Tipe konten"),
+      captionLength: z2.number().int().min(0).describe("Panjang caption (karakter)"),
+      hashtagCount: z2.number().int().min(0).describe("Jumlah hashtag"),
+      hasMedia: z2.boolean().describe("Ada media gambar/video"),
+      isVideo: z2.boolean().describe("Konten berupa video"),
+      scheduledHour: z2.number().int().min(0).max(23).optional().describe("Jam tayang (0-23, WIB)")
+    }
+  },
+  {
+    name: "ai_reply",
+    title: "Saran Balasan Komentar AI",
+    description: "Menghasilkan saran balasan untuk komentar/mention. Mengonsumsi kredit AI. " + "Maksimal 2-3 kalimat, Bahasa Indonesia, gaya ramah/profesional/lucu.",
+    scope: "ai:write",
+    method: "POST",
+    path: "/v1/ai/reply",
+    mode: "body",
+    idempotent: true,
+    openWorld: true,
+    params: {
+      comment: z2.string().min(1).max(1000).describe("Teks komentar yang dibalas"),
+      platform: AiPlatformEnum.describe("Platform asal komentar"),
+      tone: z2.enum(["ramah", "profesional", "lucu"]).default("ramah").describe("Gaya balasan")
     }
   },
   {
@@ -159,6 +574,45 @@ var MCP_TOOLS = [
     path: "/v1/trends",
     openWorld: true,
     params: { limit: z2.number().optional().describe("Jumlah tren (default 20)") }
+  },
+  {
+    name: "trend_ideas",
+    title: "Ide Konten dari Tren AI",
+    description: "Membuat 3 ide konten dari satu tren untuk platform tertentu (mengonsumsi kredit AI). " + "Hasilnya sudah berisi judul, sudut pandang, caption, dan hashtag siap pakai. " + "Ambil nilai tren dari tool `trends` lebih dulu.",
+    scope: "ai:write",
+    method: "POST",
+    path: "/v1/trends/ideas",
+    mode: "body",
+    openWorld: true,
+    params: {
+      trend: z2.string().min(2).max(200).describe("Teks tren, mis. dari tool `trends`"),
+      platform: TrendIdeaPlatformEnum.describe("Platform target ide"),
+      niche: z2.string().max(120).optional().describe("Bidang usaha, mis. 'kue kering rumahan'")
+    }
+  },
+  {
+    name: "trends_music",
+    title: "Chart Lagu Indonesia",
+    description: "Chart lagu populer Indonesia (Apple Music Top 100 ID). Berguna untuk memilih musik " + "TikTok/IG Reels. Tidak mengonsumsi kredit AI.",
+    scope: "ai:read",
+    method: "GET",
+    path: "/v1/trends/music",
+    openWorld: true,
+    params: {
+      limit: z2.number().int().min(1).max(100).optional().describe("Jumlah lagu (default 25, maks 100)")
+    }
+  },
+  {
+    name: "trends_youtube",
+    title: "Video Populer YouTube Indonesia",
+    description: "Video populer YouTube Indonesia (YouTube mostPopular ID). Butuh akun YouTube " + "organisasi terhubung. Jika belum ada → `available: false`. Tidak mengonsumsi kredit AI.",
+    scope: "ai:read",
+    method: "GET",
+    path: "/v1/trends/youtube",
+    openWorld: true,
+    params: {
+      limit: z2.number().int().min(1).max(50).optional().describe("Jumlah video (default 12, maks 50)")
+    }
   },
   {
     name: "list_automation",
@@ -175,6 +629,14 @@ var MCP_TOOLS = [
     scope: "webhooks:read",
     method: "GET",
     path: "/v1/webhooks/deliveries"
+  },
+  {
+    name: "list_webhook_events",
+    title: "Daftar Event Webhook",
+    description: "Event yang bisa dilanggan sebuah endpoint webhook. Ambil nama eventnya dari sini " + "sebelum memanggil `create_webhook_endpoint` atau `update_webhook_endpoint` — " + "event yang tidak ada di daftar ini akan ditolak.",
+    scope: "webhooks:read",
+    method: "GET",
+    path: "/v1/webhooks/events"
   },
   {
     name: "list_webhook_endpoints",
@@ -477,6 +939,15 @@ var MCP_TOOLS = [
     params: { id: z2.string().describe("ID deal") }
   },
   {
+    name: "contact_points",
+    title: "Poin Satu Kontak",
+    description: "Saldo poin kontak saat ini beserta levelnya. Pakai ini untuk satu kontak; " + "`list_point_ledger` untuk riwayat perubahannya.",
+    scope: "points:read",
+    method: "GET",
+    path: "/v1/points/contacts/{contactId}",
+    params: { contactId: z2.string().describe("ID kontak") }
+  },
+  {
     name: "list_point_ledger",
     title: "Riwayat Poin Kontak",
     description: "Riwayat perubahan poin satu kontak, terbaru lebih dulu. Tiap entri " + "memuat delta bertanda dan saldo sesudah perubahan itu berlaku.",
@@ -548,6 +1019,15 @@ var MCP_TOOLS = [
     method: "GET",
     path: "/v1/deals/board",
     params: { contactId: z2.string().optional().describe("Saring satu kontak") }
+  },
+  {
+    name: "list_contact_deals",
+    title: "Deal Satu Kontak",
+    description: "Semua deal milik satu kontak beserta stage dan nilainya. Isinya sama dengan " + "`get_deal_board` yang disaring `contactId`; pakai yang mana pun, jangan keduanya.",
+    scope: "deals:read",
+    method: "GET",
+    path: "/v1/deals/by-contact/{contactId}",
+    params: { contactId: z2.string().describe("ID kontak") }
   },
   {
     name: "list_appointment_services",
@@ -701,11 +1181,22 @@ var MCP_TOOLS = [
     }
   },
   {
+    name: "delete_media",
+    title: "Hapus Media",
+    description: "Menghapus media dari library organisasi DAN dari storage R2 (file utama + thumbnail). " + "Butuh permission `media.delete` di organisasi. Object R2 dihapus lebih dulu, baru " + "baris database — supaya kegagalan storage tidak meninggalkan file yatim permanen. " + "Tindakan ini tidak bisa dibatalkan.",
+    scope: "media:write",
+    method: "DELETE",
+    path: "/v1/media/{id}",
+    destructive: true,
+    openWorld: true,
+    params: { id: z2.string().describe("Media ID dari `list_media`") }
+  },
+  {
     name: "create_post",
     title: "Buat / Jadwalkan Post",
     description: "Membuat post untuk satu atau beberapa akun sosial sekaligus. Tanpa `scheduledAt` " + "hasilnya DRAF (tidak tayang sampai diterbitkan); dengan `scheduledAt` post terjadwal " + "dan akan tayang sendiri. Mengembalikan `postGroupId`.\n\n" + "PENTING: teks yang benar-benar tayang ada di `items[].content`, BUKAN di `content` " + "tingkat atas — yang terakhir hanya ringkasan untuk daftar post. Setiap item mewakili " + `satu akun sosial, jadi caption bisa berbeda per platform.
 
-` + "Untuk TikTok, `items[].platformSettings.privacy` WAJIB dan nilainya berbeda per akun: " + "baca daftarnya dari `GET /v1/accounts/{id}/platform-options` lebih dulu, jangan menebak.",
+` + "Untuk TikTok, `items[].platformSettings.privacy` WAJIB dan nilainya berbeda per akun: " + "ambil daftarnya dengan tool `get_platform_options` lebih dulu, jangan menebak.",
     scope: "posts:write",
     method: "POST",
     path: "/v1/posts",
@@ -722,7 +1213,7 @@ var MCP_TOOLS = [
         hashtags: z2.array(z2.string()).optional(),
         firstComment: z2.string().nullable().optional().describe("Komentar pertama; tidak semua platform mendukung"),
         mediaIds: z2.array(z2.string()).optional().describe("ID media dari `list_media`, `import_media`, atau `create_upload_url`"),
-        platformSettings: z2.record(z2.string(), z2.unknown()).optional().describe("Pengaturan khusus platform. Key yang tidak dikenal diabaikan. " + "TikTok: `privacy` (wajib, per-akun). Instagram: `postType` (`story`). " + "YouTube: `title`, `privacyStatus`, `categoryId` (semua punya default aman). " + "Pinterest: `link` (board melekat pada akun). " + "Facebook: `link`. Threads: `crossreshareToIg`.")
+        platformSettings: z2.record(z2.string(), z2.unknown()).optional().describe(PLATFORM_SETTINGS_DESCRIPTION)
       })).min(1).describe("Satu entri per akun sosial tujuan"),
       idempotencyKey: z2.string().max(255).optional().describe("Opsional. Isi hanya bila memang ingin membuat dua post dengan isi identik " + "dalam 24 jam — tanpa ini, panggilan kedua dianggap ulangan yang pertama.")
     }
@@ -768,7 +1259,7 @@ var MCP_TOOLS = [
   {
     name: "create_automation",
     title: "Buat Automation",
-    description: "Membuat aturan automation: satu atau beberapa pemicu kata pada DM atau komentar, dan " + "aksi balasan (teks tetap atau balasan AI). Butuh fitur plan `automation`.\n\n" + 'Balasan teks tetap boleh membawa tombol (`rich.kind: "button"`) atau kartu ' + 'bergambar (`rich.kind: "carousel"`) — hanya untuk DM, karena balasan komentar ' + `dikirim lewat endpoint yang hanya menerima teks.
+    description: "Membuat aturan automation: satu atau beberapa pemicu kata pada DM atau komentar, dan " + "aksi yang dijalankan saat pemicu cocok. Butuh fitur plan `automation`.\n\n" + "Aksi yang tersedia: `reply` (teks tetap, boleh bertombol/berkarusel), `ai_reply` " + "(dibalas AI setelah jeda), `comment_to_dm` (komentar memicu DM), " + "`enroll_sequence` (masukkan penulis ke sequence), dan `award_points` (beri poin).\n\n" + 'Balasan teks tetap boleh membawa tombol (`rich.kind: "button"`) atau kartu ' + 'bergambar (`rich.kind: "carousel"`) — hanya untuk DM, karena balasan komentar ' + `dikirim lewat endpoint yang hanya menerima teks.
 
 ` + "Perhatikan: dua aturan dengan pemicu sama akan membalas DUA KALI, jadi periksa " + "`list_automation` lebih dulu sebelum menambah. Aturan dibuat aktif secara default; " + "kirim `isActive: false` untuk menyiapkannya tanpa menjalankannya.",
     scope: "automation:write",
@@ -783,57 +1274,42 @@ var MCP_TOOLS = [
       source: z2.enum(["dm", "comment"]).describe("Dari mana pemicunya dibaca"),
       socialAccountId: z2.string().nullable().optional().describe("Batasi ke satu akun; kosongkan untuk semua akun"),
       triggers: z2.array(z2.string().min(1).max(50)).min(1).max(20).describe("Kata pemicu (dicocokkan setelah di-trim dan di-lowercase)"),
-      action: z2.discriminatedUnion("type", [
-        z2.object({
-          type: z2.literal("reply"),
-          message: z2.string().max(AUTOMATION_REPLY_LIMITS.maxMessage).describe("Teks balasan tetap. Boleh memakai placeholder {{username}}, {{name}}, " + "dan {{keyword}}. Wajib diisi, kecuali bila memakai rich.kind " + '"carousel" yang isinya sudah ada di kartu.'),
-          rich: z2.discriminatedUnion("kind", [
-            z2.object({
-              kind: z2.literal("button"),
-              buttons: z2.array(z2.discriminatedUnion("type", [
-                z2.object({
-                  type: z2.literal("web_url"),
-                  title: z2.string().max(AUTOMATION_REPLY_LIMITS.maxButtonTitle),
-                  url: z2.string().describe("Wajib diawali https://")
-                }),
-                z2.object({
-                  type: z2.literal("postback"),
-                  title: z2.string().max(AUTOMATION_REPLY_LIMITS.maxButtonTitle),
-                  payload: z2.string().max(AUTOMATION_REPLY_LIMITS.maxPostbackPayload).describe("Nilai yang dikirim balik ke webhook Anda sebagai event " + "messaging_postbacks saat tombol ditekan. Bukan teks yang " + "dibaca pelanggan — pakai kunci yang bisa Anda cocokkan " + "sendiri, mis. harga-paket-b.")
-                })
-              ])).min(1).max(AUTOMATION_REPLY_LIMITS.maxButtons).describe(`Maksimal ${AUTOMATION_REPLY_LIMITS.maxButtons} tombol`)
-            }),
-            z2.object({
-              kind: z2.literal("carousel"),
-              elements: z2.array(z2.object({
-                title: z2.string().max(AUTOMATION_REPLY_LIMITS.maxElementTitle),
-                subtitle: z2.string().max(AUTOMATION_REPLY_LIMITS.maxElementSubtitle).optional(),
-                imageUrl: z2.string().optional().describe("URL gambar kartu; boleh URL eksternal, wajib https://"),
-                buttons: z2.array(z2.discriminatedUnion("type", [
-                  z2.object({
-                    type: z2.literal("web_url"),
-                    title: z2.string().max(AUTOMATION_REPLY_LIMITS.maxButtonTitle),
-                    url: z2.string()
-                  }),
-                  z2.object({
-                    type: z2.literal("postback"),
-                    title: z2.string().max(AUTOMATION_REPLY_LIMITS.maxButtonTitle),
-                    payload: z2.string().max(AUTOMATION_REPLY_LIMITS.maxPostbackPayload)
-                  })
-                ])).min(1).max(AUTOMATION_REPLY_LIMITS.maxButtonsPerElement).optional()
-              })).min(1).max(AUTOMATION_REPLY_LIMITS.maxElements).describe(`Maksimal ${AUTOMATION_REPLY_LIMITS.maxElements} kartu. Satu kartu = ` + 'bentuk "gambar + tombol" di Instagram.')
-            })
-          ]).optional().describe('Tombol atau kartu pada balasan. HANYA untuk source: "dm" — balasan ' + 'komentar hanya bisa teks, jadi source: "comment" + rich ditolak 400.')
-        }),
-        z2.object({
-          type: z2.literal("ai_reply"),
-          tone: z2.enum(["ramah", "profesional", "lucu"]).optional().describe("Default ramah"),
-          delayMinutes: z2.number().min(0).max(30).optional().describe("Jeda sebelum membalas (default 2). Jeda bukan sekadar sopan: ia memberi " + "jendela untuk membatalkan bila pelanggan sudah dibalas manual."),
-          dryRun: z2.boolean().optional().describe("true = hanya membuat draf balasan tanpa mengirim. Pakai ini lebih dulu " + "untuk memeriksa mutu balasan sebelum aturan benar-benar mengirim.")
-        })
-      ]).describe("Aksi yang dijalankan saat pemicu cocok"),
+      action: automationActionParam,
       isActive: z2.boolean().optional().describe("Default true")
     }
+  },
+  {
+    name: "update_automation",
+    title: "Ubah Automation",
+    description: "Mengubah sebagian aturan automation yang sudah ada. Kirim hanya field yang berubah; " + `field yang tidak dikirim tetap seperti semula.
+
+` + "Cara termudah menjeda aturan adalah `isActive: false` — tidak perlu menghapusnya. " + "Mengubah `triggers` atau `action` bisa membuat aturan yang semula jinak ikut membalas, " + "jadi periksa `list_automation` lebih dulu.\n\n" + 'Server memvalidasi keadaan AKHIR, bukan hanya body: `source: "comment"` dengan ' + "`rich` (tombol/kartu) tetap ditolak walau `action` tidak ikut dikirim.",
+    scope: "automation:write",
+    method: "PATCH",
+    path: "/v1/automation/{id}",
+    idempotent: true,
+    destructive: false,
+    openWorld: true,
+    params: {
+      id: z2.string().describe("ID aturan automation"),
+      name: z2.string().min(1).max(100).optional().describe("Nama baru"),
+      description: z2.string().max(500).optional(),
+      source: z2.enum(["dm", "comment"]).optional().describe("Sumber pemicu baru"),
+      socialAccountId: z2.string().nullable().optional().describe("Batasi ke satu akun, atau null untuk semua akun"),
+      triggers: z2.array(z2.string().min(1).max(50)).min(1).max(20).optional(),
+      action: automationActionParam.optional(),
+      isActive: z2.boolean().optional().describe("false untuk menjeda aturan")
+    }
+  },
+  {
+    name: "delete_automation",
+    title: "Hapus Automation",
+    description: "Menghapus aturan automation dengan permanen. Log eksekusi yang sudah tercatat tetap " + "ada untuk audit. Untuk berhenti sementara, pakai `update_automation` dengan " + "`isActive: false` — jauh lebih mudah dibatalkan.",
+    scope: "automation:write",
+    method: "DELETE",
+    path: "/v1/automation/{id}",
+    destructive: true,
+    params: { id: z2.string().describe("ID aturan automation") }
   },
   {
     name: "create_contact",
@@ -899,6 +1375,18 @@ var MCP_TOOLS = [
     }
   },
   {
+    name: "delete_contact_note",
+    title: "Hapus Catatan Kontak",
+    description: "Menghapus satu catatan internal kontak. Catatan lain tidak terpengaruh; " + "tindakan ini tidak bisa dibatalkan.",
+    scope: "contacts:write",
+    method: "DELETE",
+    path: "/v1/contacts/{id}/notes/{noteId}",
+    params: {
+      id: z2.string().describe("ID kontak"),
+      noteId: z2.string().describe("ID catatan (dari `list_contact_notes`)")
+    }
+  },
+  {
     name: "create_contact_field",
     title: "Buat Field Kontak",
     description: "Definisi field kustom. `key` tidak bisa diubah setelah dibuat; tipe `select` butuh opsi.",
@@ -917,6 +1405,33 @@ var MCP_TOOLS = [
     }
   },
   {
+    name: "update_contact_field",
+    title: "Ubah Field Kontak",
+    description: "Mengubah definisi field kustom. `key` sengaja tidak bisa diubah — mengubahnya " + "akan memutus nilai yang sudah tersimpan di kontak. Kirim hanya field yang berubah; " + "tipe `select` wajib punya minimal satu opsi (kirim `options` bila mengubah `type`).",
+    scope: "contacts:write",
+    method: "PATCH",
+    path: "/v1/contacts/fields/{fieldId}",
+    idempotent: true,
+    destructive: false,
+    params: {
+      fieldId: z2.string().describe("ID definisi field (dari `list_contact_fields`)"),
+      label: z2.string().min(1).max(100).optional().describe("Label tampilan baru"),
+      type: z2.enum(["text", "number", "date", "select", "boolean"]).optional().describe("Tipe baru; mengganti tipe tidak mengonversi nilai lama"),
+      options: z2.array(z2.string().min(1).max(100)).max(100).optional().describe("Opsi select"),
+      required: z2.boolean().optional(),
+      sortOrder: z2.number().int().min(0).max(1e4).optional()
+    }
+  },
+  {
+    name: "delete_contact_field",
+    title: "Hapus Field Kontak",
+    description: "Menghapus definisi field kustom beserta nilai field itu pada semua kontak. " + "Tidak bisa dibatalkan — pastikan field ini tidak dipakai automation/segment.",
+    scope: "contacts:write",
+    method: "DELETE",
+    path: "/v1/contacts/fields/{fieldId}",
+    params: { fieldId: z2.string().describe("ID definisi field") }
+  },
+  {
     name: "create_contact_segment",
     title: "Buat Segmen Kontak",
     description: "Segmen dinamis dari definisi filter; definisi divalidasi server.",
@@ -930,6 +1445,15 @@ var MCP_TOOLS = [
       description: z2.string().nullable().optional().describe("Deskripsi"),
       definition: z2.record(z2.string(), z2.unknown()).describe("Definisi filter segmen")
     }
+  },
+  {
+    name: "delete_contact_segment",
+    title: "Hapus Segmen Kontak",
+    description: "Menghapus definisi segmen. Kontak anggotanya TIDAK dihapus — hanya segmennya " + "yang hilang, dan kontak itu tetap ada tanpa label segmen tersebut.",
+    scope: "contacts:write",
+    method: "DELETE",
+    path: "/v1/contacts/segments/{segmentId}",
+    params: { segmentId: z2.string().describe("ID segmen (dari `list_contact_segments`)") }
   },
   {
     name: "import_contacts",
@@ -957,6 +1481,15 @@ var MCP_TOOLS = [
     params: {
       items: z2.array(z2.object({ socialAccountId: z2.string(), platformAuthorId: z2.string() })).min(1).max(200).describe("Pasangan akun dan ID author platform")
     }
+  },
+  {
+    name: "scan_promotable_contacts",
+    title: "Pindai Commenter yang Bisa Dipromosikan",
+    description: "Memindai commenter yang belum menjadi kontak dan mengembalikan kandidat untuk " + "`promote_contacts` — jadi alurnya pindai dulu, lalu promosikan yang dipilih. " + "Tidak membuat kontak apa pun.",
+    scope: "contacts:write",
+    method: "POST",
+    path: "/v1/contacts/promote-scan",
+    idempotent: true
   },
   {
     name: "create_deal",
@@ -1062,6 +1595,18 @@ var MCP_TOOLS = [
       id: z2.string().describe("ID stage"),
       name: z2.string().min(1).optional().describe("Nama baru"),
       color: z2.string().nullable().optional().describe("Warna baru")
+    }
+  },
+  {
+    name: "delete_deal_stage",
+    title: "Hapus Stage Deal",
+    description: "Menghapus satu stage pipeline. Bila masih ada deal di dalamnya, server menolak " + "`400` KECUALI `moveToStageId` diisi — deal dipindahkan ke stage itu lebih dulu, " + "lalu stage lama dihapus.",
+    scope: "deals:write",
+    method: "DELETE",
+    path: "/v1/deals/stages/{id}",
+    params: {
+      id: z2.string().describe("ID stage yang dihapus"),
+      moveToStageId: z2.string().optional().describe("Stage tujuan untuk deal yang masih ada; wajib bila stage tidak kosong")
     }
   },
   {
@@ -1419,7 +1964,7 @@ function toolAnnotations(tool) {
     title: tool.title,
     readOnlyHint: readOnly,
     destructiveHint: !readOnly && (tool.destructive ?? (tool.method === "DELETE" || tool.method === "PATCH")),
-    idempotentHint: readOnly || tool.idempotent === true,
+    idempotentHint: readOnly || tool.method === "GET" || tool.idempotent === true,
     openWorldHint: tool.openWorld ?? false
   };
 }
@@ -1450,6 +1995,7 @@ function buildToolRequest(tool, args = {}) {
   const query = [];
   const pathParams = new Set;
   const useBody = tool.mode === "body" || tool.method !== "GET";
+  const queryOnly = tool.method === "GET" || tool.method === "DELETE";
   for (const [key, value] of Object.entries(args)) {
     if (value === undefined)
       continue;
@@ -1458,7 +2004,7 @@ function buildToolRequest(tool, args = {}) {
     if (path.includes(`{${key}}`)) {
       path = path.replace(`{${key}}`, encodeURIComponent(String(value)));
       pathParams.add(key);
-    } else if (!useBody) {
+    } else if (queryOnly) {
       query.push(`${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`);
     }
   }
