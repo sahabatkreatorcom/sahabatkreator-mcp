@@ -195,7 +195,9 @@ var MCP_TOOLS = [
   {
     name: "disconnect_account",
     title: "Putuskan Akun Sosial Media",
-    description: "Memutus satu akun sosial dari organisasi. Tindakan INI TIDAK BISA DIBATALKAN: " + "semua post akun ini ikut terhapus (cascade), post_group yang jadi kosong dibersihkan, " + "aturan automation yang menyasar akun ini dinonaktifkan, dan akun bridge dicabut dari " + "Repliz. Butuh scope `accounts:disconnect` DAN permission organisasi " + "`accounts.disconnect`; scope API tidak menggantikan izin org.\n\n" + "Wajib kirim `confirmUsername` sama persis dengan `username` dari `list_accounts`. " + "Salah ketik ditolak 400 sebelum ada yang dihapus. Untuk berhenti sementara tanpa " + "menghapus post, matikan jadwal/post akun itu lewat tool post — jangan memutus akunnya.",
+    description: "Memutus satu akun sosial dari organisasi. Tindakan INI TIDAK BISA DIBATALKAN: " + "semua post akun ini ikut terhapus (cascade), post_group yang jadi kosong dibersihkan, " + "aturan automation yang menyasar akun ini dinonaktifkan, dan akun bridge dicabut dari " + "Repliz. Butuh scope `accounts:disconnect` DAN permission organisasi " + "`accounts.disconnect`; scope API tidak menggantikan izin org.\n\n" + "Wajib kirim `confirmUsername` sama persis dengan `username` dari `list_accounts`. " + "Salah ketik ditolak 400 sebelum ada yang dihapus. Untuk berhenti sementara tanpa " + `menghapus post, matikan jadwal/post akun itu lewat tool post — jangan memutus akunnya.
+
+` + "AMAN DIULANG: memanggil ulang untuk akun yang sudah diputus menjawab `ok` dengan " + "`alreadyDisconnected: true`, bukan `404`. Retry setelah timeout tidak berubah jadi " + "kegagalan palsu; `404` hanya untuk id yang tidak pernah diputus di organisasi ini.",
     scope: "accounts:disconnect",
     method: "DELETE",
     path: "/v1/accounts/{id}",
