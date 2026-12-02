@@ -140,7 +140,9 @@ var MCP_TOOLS = [
   {
     name: "ping",
     title: "Cek Koneksi & Token",
-    description: "Cek koneksi & validitas token Sahabat Kreator.",
+    description: "Cek sambungan & validitas token: membuktikan key hidup, menyebut kemampuannya " + "(`scopes`), dan mengembalikan waktu server. Ini uji sambungan — bukan cara tahu " + `sedang terhubung sebagai siapa.
+
+` + "Untuk identitas (nama/email user, organisasi, logo, role) pakai `get_me`.",
     scope: "",
     method: "GET",
     path: "/v1/ping"
@@ -167,7 +169,9 @@ var MCP_TOOLS = [
   {
     name: "get_me",
     title: "Identitas Token",
-    description: "Siapa yang sedang terhubung: user pembuat API key (nama, email, avatar), organisasi " + "yang diwakilinya (nama, slug, logo, role), dan scope key itu. Tanpa scope — sama seperti " + "`ping` — karena ini identitas token itu sendiri, bukan data organisasi.\n\n" + "Pakai untuk memastikan key yang dipasang memang milik organisasi yang dimaksud sebelum " + 'melakukan tindakan destruktif, dan untuk menampilkan "terhubung sebagai …" ke pengguna.',
+    description: "Siapa yang sedang terhubung: user pembuat API key (nama, email, avatar), organisasi " + "yang diwakilinya (nama, slug, logo, role), dan scope key itu. Tanpa scope — sama seperti " + "`ping` — karena ini identitas token itu sendiri, bukan data organisasi. `ping` sengaja " + `TIDAK memuat user; jangan dipakai untuk pertanyaan ini.
+
+` + "Pakai untuk memastikan key yang dipasang memang milik organisasi yang dimaksud sebelum " + 'melakukan tindakan destruktif, dan untuk menampilkan "terhubung sebagai …" ke pengguna.',
     scope: "",
     method: "GET",
     path: "/v1/me"
