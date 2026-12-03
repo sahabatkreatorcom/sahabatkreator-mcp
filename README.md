@@ -147,12 +147,17 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `update_point_settings`, `adjust_contact_points` | `points:write` |
 | `create_broadcast`, `preview_broadcast`, `schedule_broadcast`, `cancel_broadcast`, `delete_broadcast` | `broadcasts:write` |
 | `update_conversion_settings` | `conversions:write` |
+| `create_flow`, `update_flow`, `delete_flow`, `save_flow_version`, `publish_flow`, `restore_flow_version`, `rotate_flow_webhook_token` | `flows:write` |
+| `create_sequence`, `update_sequence`, `delete_sequence`, `replace_sequence_steps`, `enroll_sequence_contacts`, `cancel_sequence_enrollment` | `sequences:write` |
+| `create_chat_link`, `update_chat_link`, `delete_chat_link`, `regenerate_chat_link_ref` | `chatlinks:write` |
 
-Katalog lengkapnya **147 tool** (67 baca + 80 tulis). `orders:read` dipisah dari `products:read` karena
+Katalog lengkapnya **164 tool** (67 baca + 97 tulis). `orders:read` dipisah dari `products:read` karena
 order memuat pembeli dan nominal; `discounts:read`, `broadcasts:read`, dan
 `conversions:read` juga terpisah. Scope tulis yang baru tidak masuk consent OAuth
 default — kunci lama harus dibuat ulang untuk melihatnya. `automation:read` tidak
-membuka flow/sequence/tautan pemicu; `conversations:read` tidak pernah membuka
+membuka flow/sequence/tautan pemicu, dan ketiga scope tulis otomasi terpisah satu
+sama lain — `flows:write` tidak membuka tulis sequence maupun tautan pemicu;
+`conversations:read` tidak pernah membuka
 balasan; `webhooks:read` tidak pernah mengubah tujuan webhook; dan
 `broadcasts:read` tidak bisa menjadwalkan siaran.
 

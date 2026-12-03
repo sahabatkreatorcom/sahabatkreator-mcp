@@ -1064,6 +1064,270 @@ var MCP_TOOLS = [
     params: { id: z2.string().describe("ID tautan") }
   },
   {
+    name: "create_flow",
+    title: "Buat Flow",
+    description: "Membuat flow baru berstatus draft. Flow draft belum bereaksi pada pesan apa pun " + "sampai graph disimpan (`save_flow_version`) dan diterbitkan (`publish_flow`).\n\n" + "Pemicu `webhook` mengembalikan `webhookToken` SEKALI di respons — simpan saat itu, " + "karena hanya hash yang disimpan dan tokennya tidak bisa dibaca lagi.",
+    scope: "flows:write",
+    method: "POST",
+    path: "/v1/flows",
+    mode: "body",
+    idempotent: true,
+    params: {
+      name: z2.string().min(1).max(120),
+      description: z2.string().max(500).optional(),
+      triggerType: z2.enum(["keyword", "postback", "quick_reply", "welcome", "any_message", "webhook"]).describe("Pemicu flow"),
+      triggerConfig: z2.object({
+        keywords: z2.array(z2.string()).max(20).optional().describe("Untuk pemicu `keyword`"),
+        payload: z2.string().max(200).optional().describe("Untuk pemicu `postback`")
+      }).optional(),
+      channelAccountId: z2.string().nullable().optional().describe("Batasi ke satu kanal")
+    }
+  },
+  {
+    name: "update_flow",
+    title: "Ubah Flow",
+    description: "Mengubah nama, deskripsi, pemicu, kanal, atau status flow. TIDAK mengubah graph — " + "untuk itu pakai `save_flow_version`. `status: active` ditolak bila flow belum punya " + "versi terbit. Beralih ke pemicu webhook tanpa token akan membuat token baru " + "(dikembalikan sekali).",
+    scope: "flows:write",
+    method: "PATCH",
+    path: "/v1/flows/{id}",
+    mode: "body",
+    idempotent: true,
+    params: {
+      id: z2.string().describe("ID flow"),
+      name: z2.string().min(1).max(120).optional(),
+      description: z2.string().max(500).nullable().optional(),
+      triggerType: z2.enum(["keyword", "postback", "quick_reply", "welcome", "any_message", "webhook"]).optional(),
+      triggerConfig: z2.object({
+        keywords: z2.array(z2.string()).max(20).optional(),
+        payload: z2.string().max(200).optional()
+      }).optional(),
+      channelAccountId: z2.string().nullable().optional(),
+      status: z2.enum(["draft", "active", "disabled"]).optional()
+    }
+  },
+  {
+    name: "delete_flow",
+    title: "Hapus Flow",
+    description: "Menghapus flow beserta seluruh versi dan riwayat jalannya. Tidak bisa dibatalkan. " + "Pertimbangkan `status: disabled` lebih dulu bila hanya ingin menghentikannya.",
+    scope: "flows:write",
+    method: "DELETE",
+    path: "/v1/flows/{id}",
+    destructive: true,
+    params: { id: z2.string().describe("ID flow") }
+  },
+  {
+    name: "save_flow_version",
+    title: "Simpan Versi Graph Flow",
+    description: "Menyimpan graph sebagai versi BARU (append-only). Versi lama tidak pernah diubah, dan " + "versi terbit tetap dipakai bot sampai `publish_flow` menunjuk versi lain. Graph " + "divalidasi; galat validasi dikembalikan 400 beserta `details`.",
+    scope: "flows:write",
+    method: "POST",
+    path: "/v1/flows/{id}/versions",
+    mode: "body",
+    idempotent: true,
+    params: {
+      id: z2.string().describe("ID flow"),
+      graph: z2.object({
+        nodes: z2.array(z2.record(z2.string(), z2.unknown())),
+        edges: z2.array(z2.record(z2.string(), z2.unknown())),
+        layout: z2.record(z2.string(), z2.object({ x: z2.number(), y: z2.number() })).optional().describe("Posisi node di editor (kosmetik)")
+      }).describe("Graph flow"),
+      note: z2.string().max(300).optional().describe("Catatan versi")
+    }
+  },
+  {
+    name: "publish_flow",
+    title: "Terbitkan Flow",
+    description: "Menunjuk satu versi sebagai versi terbit dan mengaktifkan flow — sejak titik ini bot " + "menjawab pelanggan dengan graph tersebut. Tanpa `versionId`, versi kerja saat ini yang " + "diterbitkan.",
+    scope: "flows:write",
+    method: "POST",
+    path: "/v1/flows/{id}/publish",
+    mode: "body",
+    idempotent: true,
+    openWorld: true,
+    params: {
+      id: z2.string().describe("ID flow"),
+      versionId: z2.string().optional().describe("Versi yang diterbitkan; kosong = versi kerja")
+    }
+  },
+  {
+    name: "restore_flow_version",
+    title: "Pulihkan Versi Flow",
+    description: "Membuat versi BARU berisi salinan graph versi lama, lalu menunjuknya sebagai versi " + "kerja. Versi lama tidak dihapus — riwayat tetap utuh.",
+    scope: "flows:write",
+    method: "POST",
+    path: "/v1/flows/{id}/restore",
+    mode: "body",
+    idempotent: true,
+    params: {
+      id: z2.string().describe("ID flow"),
+      versionId: z2.string().describe("Versi lama yang isinya disalin")
+    }
+  },
+  {
+    name: "rotate_flow_webhook_token",
+    title: "Putar Token Webhook Flow",
+    description: "Membuat token pemicu webhook baru dan MEMATIKAN yang lama seketika. Token mentah hanya " + "muncul di respons ini. Hanya berlaku untuk flow berpemicu `webhook`.",
+    scope: "flows:write",
+    method: "POST",
+    path: "/v1/flows/{id}/webhook-token/rotate",
+    destructive: true,
+    params: { id: z2.string().describe("ID flow") }
+  },
+  {
+    name: "create_sequence",
+    title: "Buat Sequence",
+    description: "Membuat sequence baru berstatus draft TANPA langkah. Tambahkan langkah lewat " + "`replace_sequence_steps`, lalu aktifkan dengan `update_sequence` (`status: active`).",
+    scope: "sequences:write",
+    method: "POST",
+    path: "/v1/sequences",
+    mode: "body",
+    idempotent: true,
+    params: {
+      name: z2.string().min(1).max(120),
+      channelAccountId: z2.string().nullable().optional().describe("Kanal pengirim"),
+      timezone: z2.string().max(60).optional().describe("Default Asia/Jakarta"),
+      autoEnrollTags: z2.array(z2.string().max(50)).max(20).optional().describe("Kontak dengan tag ini otomatis didaftarkan")
+    }
+  },
+  {
+    name: "update_sequence",
+    title: "Ubah Sequence",
+    description: "Mengubah nama, kanal, zona waktu, tag auto-enroll, atau status. `status: active` " + "ditolak bila sequence belum punya langkah atau kanal tujuan — peserta yang mendaftar " + "tanpa keduanya tidak akan pernah menerima pesan.",
+    scope: "sequences:write",
+    method: "PATCH",
+    path: "/v1/sequences/{id}",
+    mode: "body",
+    idempotent: true,
+    params: {
+      id: z2.string().describe("ID sequence"),
+      name: z2.string().min(1).max(120).optional(),
+      channelAccountId: z2.string().nullable().optional(),
+      timezone: z2.string().max(60).optional(),
+      autoEnrollTags: z2.array(z2.string().max(50)).max(20).optional(),
+      status: z2.enum(["draft", "active", "disabled"]).optional()
+    }
+  },
+  {
+    name: "delete_sequence",
+    title: "Hapus Sequence",
+    description: "Menghapus sequence beserta langkah dan riwayat enrollment. Pesan yang sudah terkirim " + "tidak bisa ditarik. Untuk berhenti sementara, pakai `status: disabled`.",
+    scope: "sequences:write",
+    method: "DELETE",
+    path: "/v1/sequences/{id}",
+    destructive: true,
+    params: { id: z2.string().describe("ID sequence") }
+  },
+  {
+    name: "replace_sequence_steps",
+    title: "Ganti Langkah Sequence",
+    description: "Mengganti SELURUH langkah sekaligus (bukan menambah satu). Urutan array adalah urutan " + "pengiriman; array kosong menghapus semua langkah. Setiap langkah wajib berisi teks, " + "media, atau template — langkah kosong ditolak.",
+    scope: "sequences:write",
+    method: "PUT",
+    path: "/v1/sequences/{id}/steps",
+    mode: "body",
+    idempotent: true,
+    destructive: true,
+    params: {
+      id: z2.string().describe("ID sequence"),
+      steps: z2.array(z2.object({
+        dayOffset: z2.number().int().min(0).max(365).describe("Hari ke berapa pesan dikirim"),
+        timeOfDay: z2.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable().optional().describe("Jam kirim HH:MM"),
+        text: z2.string().max(4000).nullable().optional(),
+        mediaId: z2.string().nullable().optional(),
+        buttons: z2.array(z2.record(z2.string(), z2.unknown())).max(3).optional().describe("Tombol: {type: web_url|postback|call, title, url|payload|phone}"),
+        template: z2.record(z2.string(), z2.unknown()).nullable().optional().describe("Template WhatsApp {name, languageCode, bodyParams}; tidak boleh digabung teks/media")
+      })).max(50)
+    }
+  },
+  {
+    name: "enroll_sequence_contacts",
+    title: "Daftarkan Peserta Sequence",
+    description: "Mendaftarkan kontak ke sequence: tepat SATU sumber (`contactIds`, `segmentId`, atau " + "`tag`). Kontak yang sudah terdaftar atau memilih berhenti tidak didaftarkan ulang; " + "hasil per status dirinci di `outcomes`. Maksimal 1000 kontak per panggilan.",
+    scope: "sequences:write",
+    method: "POST",
+    path: "/v1/sequences/{id}/enroll",
+    mode: "body",
+    idempotent: false,
+    destructive: true,
+    openWorld: true,
+    params: {
+      id: z2.string().describe("ID sequence"),
+      contactIds: z2.array(z2.string()).max(1000).optional(),
+      segmentId: z2.string().optional(),
+      tag: z2.string().max(50).optional()
+    }
+  },
+  {
+    name: "cancel_sequence_enrollment",
+    title: "Batalkan Peserta Sequence",
+    description: "Membatalkan satu enrollment yang masih aktif. Pesan yang sudah terkirim tidak bisa " + "ditarik; sisanya tidak akan dikirim.",
+    scope: "sequences:write",
+    method: "POST",
+    path: "/v1/sequences/{id}/enrollments/{enrollmentId}/cancel",
+    idempotent: true,
+    params: {
+      id: z2.string().describe("ID sequence"),
+      enrollmentId: z2.string().describe("ID enrollment (dari `list_sequence_enrollments`)")
+    }
+  },
+  {
+    name: "create_chat_link",
+    title: "Buat Tautan Pemicu",
+    description: "Membuat tautan m.me/ig.me yang memicu flow, sequence, atau menandai kontak dengan tag. " + "URL dibangun server dari identitas akun — jangan mengirim URL. Akun selain " + "Messenger/Instagram ditolak 400 `channel_not_eligible`.",
+    scope: "chatlinks:write",
+    method: "POST",
+    path: "/v1/chat-links",
+    mode: "body",
+    idempotent: true,
+    params: {
+      channelAccountId: z2.string().describe("Akun Messenger/Instagram yang terhubung"),
+      name: z2.string().describe("Label internal tautan"),
+      targetType: z2.enum(["flow", "sequence", "tag"]),
+      targetId: z2.string().nullable().optional().describe("ID flow/sequence"),
+      tag: z2.string().nullable().optional().describe("Tag kontak untuk target `tag`"),
+      isActive: z2.boolean().optional()
+    }
+  },
+  {
+    name: "update_chat_link",
+    title: "Ubah Tautan Pemicu",
+    description: "Mengganti isi tautan (akun, nama, target, tag, aktif/tidak). Kode `ref` TIDAK berubah, " + "jadi URL yang sudah tersebar tetap berlaku.",
+    scope: "chatlinks:write",
+    method: "PUT",
+    path: "/v1/chat-links/{id}",
+    mode: "body",
+    idempotent: true,
+    params: {
+      id: z2.string().describe("ID tautan"),
+      channelAccountId: z2.string(),
+      name: z2.string(),
+      targetType: z2.enum(["flow", "sequence", "tag"]),
+      targetId: z2.string().nullable().optional(),
+      tag: z2.string().nullable().optional(),
+      isActive: z2.boolean().optional()
+    }
+  },
+  {
+    name: "delete_chat_link",
+    title: "Hapus Tautan Pemicu",
+    description: "Menghapus tautan. URL yang sudah tersebar berhenti memicu apa pun.",
+    scope: "chatlinks:write",
+    method: "DELETE",
+    path: "/v1/chat-links/{id}",
+    destructive: true,
+    params: { id: z2.string().describe("ID tautan") }
+  },
+  {
+    name: "regenerate_chat_link_ref",
+    title: "Buat Ulang Kode Tautan",
+    description: "Membuat kode `ref` baru. URL LAMA langsung berhenti berlaku — pakai bila tautan " + "tersebar ke pihak yang tidak seharusnya.",
+    scope: "chatlinks:write",
+    method: "POST",
+    path: "/v1/chat-links/{id}/regenerate-ref",
+    destructive: true,
+    params: { id: z2.string().describe("ID tautan") }
+  },
+  {
     name: "get_deal",
     title: "Detail Deal",
     description: "Detail satu deal beserta stage, kontak, dan riwayat aktivitasnya " + "(termasuk perubahan stage).",
