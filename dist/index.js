@@ -736,14 +736,15 @@ var MCP_TOOLS = [
   {
     name: "list_conversations",
     title: "Daftar Percakapan Inbox",
-    description: "Daftar percakapan lintas kanal milik organisasi, terurut dari pesan terakhir. " + "`aiReplyGuard` mengikuti pengaman balasan AI organisasi.",
+    description: "Daftar percakapan lintas kanal milik organisasi, terurut dari pesan terakhir. " + "`aiReplyGuard` mengikuti pengaman balasan AI organisasi. Saring satu kanal dengan " + "`channelAccountId` (id dari `list_channels`).",
     scope: "conversations:read",
     method: "GET",
     path: "/v1/conversations",
     params: {
       status: z2.enum(["open", "pending", "closed"]).optional().describe("Saring status percakapan"),
       assignment: z2.enum(["mine", "unassigned"]).optional().describe("Saring penugasan: punya saya atau belum ditugaskan"),
-      q: z2.string().max(120).optional().describe("Cari nama/telepon kontak")
+      q: z2.string().max(120).optional().describe("Cari nama/telepon kontak"),
+      channelAccountId: z2.string().optional().describe("Saring satu akun kanal — id dari list_channels")
     }
   },
   {
