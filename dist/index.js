@@ -792,6 +792,45 @@ var MCP_TOOLS = [
     }
   },
   {
+    name: "list_channels",
+    title: "Daftar Kanal Percakapan",
+    description: "Akun kanal yang terhubung (WhatsApp, Instagram DM, Messenger, Telegram, webchat). " + "Pakai `id` sebagai `channelAccountId` saat menyaring percakapan atau membuat broadcast. " + "Token provider tidak pernah disertakan.",
+    scope: "channels:read",
+    method: "GET",
+    path: "/v1/channels"
+  },
+  {
+    name: "list_conversation_templates",
+    title: "Template WhatsApp Percakapan",
+    description: "Template berstatus APPROVED untuk kanal percakapan ini. Kanal selain WhatsApp " + "menjawab daftar kosong. Ambil `id` dari sini untuk `send_whatsapp_template`.",
+    scope: "conversations:read",
+    method: "GET",
+    path: "/v1/conversations/{id}/templates",
+    params: {
+      id: z2.string().describe("ID percakapan")
+    }
+  },
+  {
+    name: "send_whatsapp_template",
+    title: "Kirim Template WhatsApp",
+    description: "Satu-satunya jalan keluar saat jendela 24 jam WhatsApp tertutup — `send_conversation_message` " + "menjawab 409 MESSAGING_WINDOW_CLOSED dan tidak ada cara lain membukanya. Template harus " + "APPROVED. Pesan yang terkirim tidak bisa ditarik, jadi periksa penerima dan parameter " + "sebelum memanggil.",
+    scope: "conversations:write",
+    method: "POST",
+    path: "/v1/conversations/{id}/template",
+    mode: "body",
+    idempotent: true,
+    destructive: true,
+    openWorld: true,
+    params: {
+      id: z2.string().describe("ID percakapan"),
+      templateId: z2.string().describe("ID template dari list_conversation_templates"),
+      bodyParams: z2.array(z2.string()).optional().describe("Nilai untuk {{1}}, {{2}}, … pada body template, berurutan"),
+      headerParams: z2.array(z2.string()).optional().describe("Nilai variabel header teks"),
+      buttonParams: z2.array(z2.object({ index: z2.number().int().min(0), text: z2.string() })).optional().describe("Nilai variabel tombol dinamis"),
+      headerMediaId: z2.string().optional().describe("ID media library untuk header berkas")
+    }
+  },
+  {
     name: "list_contacts",
     title: "Daftar Kontak",
     description: "Daftar kontak CRM organisasi. Saring dengan kata kunci (nama/email/telepon), " + "satu tag persis, atau tahap pipeline.",
