@@ -830,7 +830,7 @@ var MCP_TOOLS = [
   {
     name: "send_whatsapp_template",
     title: "Kirim Template WhatsApp",
-    description: "Satu-satunya jalan keluar saat jendela 24 jam WhatsApp tertutup — `send_conversation_message` " + "menjawab 409 MESSAGING_WINDOW_CLOSED dan tidak ada cara lain membukanya. Template harus " + "APPROVED. Pesan yang terkirim tidak bisa ditarik, jadi periksa penerima dan parameter " + "sebelum memanggil.",
+    description: "Satu-satunya jalan keluar saat jendela 24 jam WhatsApp tertutup — `send_conversation_message` " + "menjawab 409 MESSAGING_WINDOW_CLOSED dan tidak ada cara lain membukanya. Template harus " + "APPROVED. BERBAYAR: Meta menagih per pesan template sesuai kategori (marketing/utility/" + "authentication) ke akun WhatsApp Business pemilik workspace — bukan gratis seperti balasan " + "di dalam jendela 24 jam. Pesan yang terkirim tidak bisa ditarik, jadi periksa penerima dan " + "parameter sebelum memanggil, dan jangan mengulang panggilan yang sudah sukses hanya karena " + "timeout.",
     scope: "conversations:write",
     method: "POST",
     path: "/v1/conversations/{id}/template",
