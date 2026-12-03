@@ -112,7 +112,7 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `render_manifest` | `renders:read` |
 | `list_automation` | `automation:read` |
 | `webhook_deliveries`, `list_webhook_endpoints`, `list_webhook_events` | `webhooks:read` |
-| `list_conversations`, `list_conversation_messages`, `list_conversation_templates` | `conversations:read` |
+| `list_conversations`, `list_conversation_messages`, `list_conversation_templates`, `list_conversation_notes` | `conversations:read` |
 | `list_channels` | `channels:read` |
 | `list_contacts`, `get_contact`, `get_contact_timeline`, `list_contact_fields`, `list_contact_segments`, `list_contact_segment_members`, `list_contact_notes` | `contacts:read` |
 | `list_deals`, `get_deal`, `list_deal_stages`, `get_deal_board`, `list_contact_deals` | `deals:read` |
@@ -134,7 +134,7 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `publish_post`, `retry_post` | `posts:publish` |
 | `create_carousel`, `get_carousel`, `create_video`, `get_video`, `create_auto_clip`, `get_auto_clip`, `select_auto_clip` | `renders:write` |
 | `create_automation`, `update_automation`, `delete_automation` | `automation:write` |
-| `send_conversation_message`, `assign_conversation`, `send_whatsapp_template` | `conversations:write` |
+| `send_conversation_message`, `assign_conversation`, `send_whatsapp_template`, `add_conversation_note`, `delete_conversation_note` | `conversations:write` |
 | `disconnect_account` | `accounts:disconnect` |
 | `create_webhook_endpoint`, `update_webhook_endpoint`, `delete_webhook_endpoint` | `webhooks:write` |
 | `create_contact`, `update_contact`, `delete_contact`, `add_contact_note`, `delete_contact_note`, `create_contact_field`, `update_contact_field`, `delete_contact_field`, `create_contact_segment`, `delete_contact_segment`, `import_contacts`, `scan_promotable_contacts`, `promote_contacts` | `contacts:write` |
@@ -147,7 +147,7 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `create_broadcast`, `preview_broadcast`, `schedule_broadcast`, `cancel_broadcast`, `delete_broadcast` | `broadcasts:write` |
 | `update_conversion_settings` | `conversions:write` |
 
-Katalog lengkapnya **143 tool** (66 baca + 77 tulis). `orders:read` dipisah dari `products:read` karena
+Katalog lengkapnya **146 tool** (67 baca + 79 tulis). `orders:read` dipisah dari `products:read` karena
 order memuat pembeli dan nominal; `discounts:read`, `broadcasts:read`, dan
 `conversions:read` juga terpisah. Scope tulis yang baru tidak masuk consent OAuth
 default — kunci lama harus dibuat ulang untuk melihatnya. `automation:read` tidak

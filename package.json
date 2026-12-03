@@ -1,6 +1,6 @@
 {
   "name": "@sahabatkreator/mcp",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "description": "MCP server (stdio) untuk Sahabat Kreator — jalankan agen AI seperti Claude Desktop & Cursor langsung di atas data organisasi Anda, lewat Public API /v1",
   "license": "MIT",
   "type": "module",

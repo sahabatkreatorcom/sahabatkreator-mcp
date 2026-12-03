@@ -832,6 +832,44 @@ var MCP_TOOLS = [
     }
   },
   {
+    name: "list_conversation_notes",
+    title: "Catatan Internal Percakapan",
+    description: "Catatan internal satu percakapan, terbaru lebih dulu. Catatan TIDAK pernah sampai ke " + "pelanggan — ini konteks untuk agen manusia (handoff, janji, permintaan khusus).",
+    scope: "conversations:read",
+    method: "GET",
+    path: "/v1/conversations/{id}/notes",
+    params: {
+      id: z2.string().describe("ID percakapan")
+    }
+  },
+  {
+    name: "add_conversation_note",
+    title: "Tulis Catatan Percakapan",
+    description: "Menambahkan catatan internal ke percakapan tanpa mengirim apa pun ke pelanggan. " + "Pakai ini untuk menyerahkan konteks ke agen manusia sebelum menutup percakapan. " + "Maksimal 4000 karakter.",
+    scope: "conversations:write",
+    method: "POST",
+    path: "/v1/conversations/{id}/notes",
+    mode: "body",
+    idempotent: true,
+    destructive: false,
+    params: {
+      id: z2.string().describe("ID percakapan"),
+      body: z2.string().min(1).max(4000).describe("Isi catatan (teks biasa)")
+    }
+  },
+  {
+    name: "delete_conversation_note",
+    title: "Hapus Catatan Percakapan",
+    description: "Menghapus satu catatan internal. Catatan lain di percakapan itu tidak terpengaruh; " + "tindakan ini tidak bisa dibatalkan.",
+    scope: "conversations:write",
+    method: "DELETE",
+    path: "/v1/conversations/{id}/notes/{noteId}",
+    params: {
+      id: z2.string().describe("ID percakapan"),
+      noteId: z2.string().describe("ID catatan (dari `list_conversation_notes`)")
+    }
+  },
+  {
     name: "list_contacts",
     title: "Daftar Kontak",
     description: "Daftar kontak CRM organisasi. Saring dengan kata kunci (nama/email/telepon), " + "satu tag persis, atau tahap pipeline.",
