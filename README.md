@@ -114,6 +114,7 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `webhook_deliveries`, `list_webhook_endpoints`, `list_webhook_events` | `webhooks:read` |
 | `list_conversations`, `list_conversation_messages`, `list_conversation_templates`, `list_conversation_notes` | `conversations:read` |
 | `list_channels` | `channels:read` |
+| `connect_telegram_channel` | `channels:write` |
 | `list_contacts`, `get_contact`, `get_contact_timeline`, `list_contact_fields`, `list_contact_segments`, `list_contact_segment_members`, `list_contact_notes` | `contacts:read` |
 | `list_deals`, `get_deal`, `list_deal_stages`, `get_deal_board`, `list_contact_deals` | `deals:read` |
 | `list_products` | `products:read` |
@@ -147,7 +148,7 @@ tool tulis. Pilih scope saat membuat key di **Settings → API**.
 | `create_broadcast`, `preview_broadcast`, `schedule_broadcast`, `cancel_broadcast`, `delete_broadcast` | `broadcasts:write` |
 | `update_conversion_settings` | `conversions:write` |
 
-Katalog lengkapnya **146 tool** (67 baca + 79 tulis). `orders:read` dipisah dari `products:read` karena
+Katalog lengkapnya **147 tool** (67 baca + 80 tulis). `orders:read` dipisah dari `products:read` karena
 order memuat pembeli dan nominal; `discounts:read`, `broadcasts:read`, dan
 `conversions:read` juga terpisah. Scope tulis yang baru tidak masuk consent OAuth
 default — kunci lama harus dibuat ulang untuk melihatnya. `automation:read` tidak

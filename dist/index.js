@@ -801,6 +801,22 @@ var MCP_TOOLS = [
     path: "/v1/channels"
   },
   {
+    name: "connect_telegram_channel",
+    title: "Hubungkan Bot Telegram",
+    description: "Menghubungkan bot Telegram dengan token BotFather. Satu panggilan, tanpa OAuth: token " + "diperiksa, webhook didaftarkan, lalu kanal disimpan. Bot Telegram hanya punya SATU " + "webhook global, jadi bot yang masih terhubung di workspace LAIN ditolak 409 " + "TELEGRAM_BOT_TAKEN — putuskan dulu di sana. Memutus kanal tidak tersedia lewat tool ini.",
+    scope: "channels:write",
+    method: "POST",
+    path: "/v1/channels/telegram",
+    mode: "body",
+    idempotent: true,
+    destructive: false,
+    openWorld: true,
+    params: {
+      botToken: z2.string().min(10).describe("Token bot dari @BotFather"),
+      displayName: z2.string().max(120).optional().describe("Nama tampilan kanal; default nama bot di Telegram")
+    }
+  },
+  {
     name: "list_conversation_templates",
     title: "Template WhatsApp Percakapan",
     description: "Template berstatus APPROVED untuk kanal percakapan ini. Kanal selain WhatsApp " + "menjawab daftar kosong. Ambil `id` dari sini untuk `send_whatsapp_template`.",
